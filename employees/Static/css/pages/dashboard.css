@@ -1,0 +1,133 @@
+/* ============================================================
+   Dashboard (Command Center) — page-specific styles.
+   Shared stuff (stats-row, filter-bar, table-card, badges,
+   empty-state) lives in components.css and is reused as-is.
+   Token names here are the unified design-system.css set:
+   old --panel → --bg-card, --text-dim → --text-muted,
+   --good/--warn/--bad → --success/--warning/--danger, etc.
+   ============================================================ */
+
+/* ── System health strip ─────────────────────────────────── */
+.health-strip {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px 18px; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  font-size: 11.5px;
+}
+.health-item { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-family: var(--mono); }
+.health-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.health-dot.ok { background: var(--success); }
+.health-dot.bad { background: var(--danger); }
+.health-item strong { color: var(--text-primary); font-weight: 600; }
+.health-sep { color: var(--border-bright); }
+.health-strip .updated { margin-left: auto; color: var(--text-muted); }
+
+/* ── Attention banner ────────────────────────────────────── */
+.attention-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--danger-bg); border: 1px solid var(--danger-border);
+  border-radius: var(--radius); padding: 12px 18px; margin-bottom: 16px;
+}
+.attention-banner.calm { background: var(--success-bg); border-color: var(--success-border); }
+.attention-icon { font-size: 16px; flex-shrink: 0; }
+.attention-text { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.attention-sub { font-size: 11.5px; color: var(--text-secondary); font-weight: 400; margin-left: 4px; }
+.attention-action {
+  margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--danger);
+  text-decoration: none; padding: 5px 12px; border-radius: 999px;
+  background: var(--danger-bg); border: 1px solid var(--danger-border); white-space: nowrap;
+}
+.attention-banner.calm .attention-action { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
+.attention-action:hover { filter: brightness(1.2); }
+
+/* ── KPI ribbon (distinct from shared .stat-card — color-coded
+   left border + progress bar, so kept page-specific) ────────── */
+.kpi-ribbon { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 16px; }
+@media (max-width: 1700px) { .kpi-ribbon { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 900px) { .kpi-ribbon { grid-template-columns: repeat(2, 1fr); } }
+
+.kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden; }
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+.kpi-card.c-accent::before { background: var(--accent); }
+.kpi-card.c-good::before { background: var(--success); }
+.kpi-card.c-warn::before { background: var(--warning); }
+.kpi-card.c-bad::before { background: var(--danger); }
+.kpi-card.c-info::before { background: var(--info); }
+
+.kpi-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+.kpi-value { font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -0.5px; font-family: var(--mono); color: var(--text-primary); }
+.kpi-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 4px; }
+.kpi-bar { height: 3px; background: var(--border); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.kpi-bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+
+/* ── Secondary row: today's split + camera fleet ─────────── */
+.secondary-row { display: grid; grid-template-columns: 300px 1fr; gap: 14px; margin-bottom: 16px; }
+@media (max-width: 1200px) { .secondary-row { grid-template-columns: 1fr; } }
+
+.panel-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+.panel-title { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+
+.split-wrap { display: flex; align-items: center; gap: 16px; }
+.split-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.split-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.split-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.split-label { color: var(--text-secondary); flex: 1; }
+.split-val { font-family: var(--mono); font-weight: 700; color: var(--text-primary); }
+
+.cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.cam-chip { display: flex; align-items: center; gap: 7px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 11.5px; }
+.cam-chip .health-dot { flex-shrink: 0; }
+.cam-chip-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-chip-status { margin-left: auto; font-size: 9.5px; color: var(--text-muted); font-family: var(--mono); white-space: nowrap; }
+.cam-empty { color: var(--text-muted); font-size: 12px; padding: 8px 0; }
+
+/* ── Table toolbar (record count + refresh info above the shared
+   .table-card) ───────────────────────────────────────────── */
+.table-toolbar { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--bg-input); }
+.table-toolbar-left { display: flex; align-items: center; gap: 10px; }
+.table-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.record-pill { background: var(--bg-card-solid); border: 1px solid var(--border); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 2px 9px; font-family: var(--mono); }
+.refresh-info { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; font-family: var(--mono); }
+.live-dot-sm { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 1.8s ease-in-out infinite; flex-shrink: 0; }
+
+/* ── Employee cell (richer than the shared .emp-name/.emp-code
+   pair — includes avatar/initials) ──────────────────────────── */
+.emp-row { display: flex; align-items: center; gap: 9px; }
+.emp-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border); flex-shrink: 0; }
+.emp-initials { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #fff; flex-shrink: 0; }
+.emp-meta { font-size: 10.5px; color: var(--text-muted); font-family: var(--mono); }
+
+/* ── Snapshot thumbnail ───────────────────────────────────── */
+.snap-thumb { width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1.5px solid var(--border); cursor: zoom-in; transition: all 0.2s; }
+.snap-thumb:hover { transform: scale(1.35); border-color: var(--accent); box-shadow: var(--shadow-lg); z-index: 10; position: relative; }
+
+/* ── Direction / status badges (extend shared .badge) ────── */
+.badge-in { background: var(--success-bg); color: var(--success); }
+.badge-out { background: var(--warning-bg); color: var(--warning); }
+.badge-confirmed { background: var(--accent-subtle); color: var(--accent); }
+.badge-unrecog { background: var(--danger-bg); color: var(--danger); }
+.badge-spoof { background: rgba(190,18,60,0.15); color: #fb7185; border: 1px solid rgba(251,113,133,0.3); }
+.badge-pending { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); }
+.badge-low-conf { background: var(--warning-bg); color: var(--warning); }
+
+/* ── Time / confidence cells ──────────────────────────────── */
+.time-main { font-weight: 700; font-size: 13px; font-family: var(--mono); color: var(--text-primary); }
+.time-date { font-size: 10px; color: var(--text-muted); }
+.conf-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 60px; }
+.conf-val { font-size: 12px; font-weight: 700; font-family: var(--mono); }
+.conf-bar { height: 3px; background: var(--border); border-radius: 999px; overflow: hidden; width: 60px; }
+.conf-fill { height: 100%; border-radius: 999px; }
+
+/* ── Lightbox (snapshot zoom — distinct from group_captures'
+   modal-backdrop, which is a captioned multi-field modal) ──── */
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 10px; box-shadow: var(--shadow-lg); }
+.lightbox-close { position: fixed; top: 18px; right: 22px; color: #fff; font-size: 30px; cursor: pointer; line-height: 1; opacity: 0.7; }
+.lightbox-close:hover { opacity: 1; }
+
+/* Reuses @keyframes pulse already defined once in design-system.css */
+
+@media (max-width: 768px) {
+  .table-scroll { overflow-x: auto; }
+}

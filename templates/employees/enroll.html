@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Enroll Employee — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Enroll a new employee into the Enterprise biometric attendance system.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/enroll.css' %}">
+{% endblock %}
+
+{% block page_title %}➕ Enroll Employee{% endblock %}
+{% block page_subtitle %}Guided AI face capture — 8 poses for best recognition accuracy{% endblock %}
+
+{% block content %}
+
+  {% for message in messages %}
+  <div class="enr-alert {{ message.tags }}">
+    <span class="enr-alert-icon">{% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% else %}⚠️{% endif %}</span>
+    <div>{{ message }}</div>
+  </div>
+  {% endfor %}
+
+  <form method="post" id="enrollForm" novalidate>
+    {% csrf_token %}
+
+    <!-- Employee Details -->
+    <div class="enr-card">
+      <div class="enr-card-header">
+        <h1>👤 Employee Information</h1>
+        <p>Fill in the employee details below before capturing face samples.</p>
+      </div>
+      <div class="enr-card-body">
+        <div class="enr-form-grid">
+          <div class="enr-form-group">
+            <label class="enr-form-label" for="contractorSelect">Contractor *</label>
+            <select id="contractorSelect" class="enr-form-control" onchange="loadEmployees()">
+                <option value="">-- Loading Contractors... --</option>
+            </select>
+            <!-- Hidden inputs to submit along with the form -->
+            <div style="display:none;">
+                {{ form.contractor_code }}
+                {{ form.contractor_name }}
+            </div>
+          </div>
+          <div class="enr-form-group">
+            <label class="enr-form-label" for="employeeSelect">Employee *</label>
+            <select id="employeeSelect" class="enr-form-control" onchange="selectEmployee()" disabled>
+                <option value="">-- Select Contractor First --</option>
+            </select>
+            <div style="display:none;">
+                {{ form.emp_code }}
+                {{ form.name }}
+            </div>
+            {{ form.emp_code.errors }}
+            {{ form.name.errors }}
+          </div>
+          <div class="enr-form-group">
+            <label class="enr-form-label" for="{{ form.branch.id_for_label }}">Branch *</label>
+            {{ form.branch }}
+            {% if not branches %}
+            <small style="color:var(--warning);font-size:12px;">No branches — <a href="/admin/employees/branch/add/" target="_blank">Add one in Admin</a> first.</small>
+            {% endif %}
+            {{ form.branch.errors }}
+          </div>
+          <div class="enr-form-group">
+            <label class="enr-form-label" for="{{ form.department.id_for_label }}">Department</label>
+            {{ form.department }}
+            {{ form.department.errors }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Face Capture -->
+    <div class="enr-card">
+      <div class="enr-card-header">
+        <h1>📷 Face Capture</h1>
+        <p>System will guide you through 8 poses for best recognition accuracy. Follow the instructions on screen.</p>
+      </div>
+      <div class="enr-card-body">
+        <div class="enr-camera-layout">
+
+          <!-- Camera preview -->
+          <div>
+            <!-- Camera Device Bar -->
+            <div class="enr-source-bar">
+              <div style="display:flex;align-items:center;gap:8px;flex:1;">
+                <span style="font-weight:700;font-size:13px;color:var(--text-primary);white-space:nowrap;">📷 Select Source:</span>
+                <select id="cameraSourceSelect" class="enr-source-select">
+                  <option value="webcam">💻 Local PC Webcam</option>
+                  {% for cam in cameras %}
+                  <option value="ip_{{ cam.id }}" data-mjpeg="{% url 'camera_mjpeg' cam.id %}">
+                    📹 IP Camera: {{ cam.name }} ({% if cam.location %}{{ cam.location }}{% else %}{{ cam.ip_address }}{% endif %})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="enr-cam-preview-wrap" id="camWrap">
+              <video id="video" autoplay muted playsinline></video>
+              <img id="ipImg" style="display:none;" crossorigin="anonymous" alt="IP Camera Stream">
+              <canvas id="overlay"></canvas>
+              <div class="enr-face-guide" id="faceGuide"></div>
+              <div id="captureFlash" class="enr-capture-flash"></div>
+              <div class="enr-pose-badge" id="poseBadge">📷 Camera Ready</div>
+              <div class="enr-sample-badge" id="sampleBadge">0 / 8</div>
+              <div class="enr-cam-status-overlay">
+                <div class="enr-cam-status-text" id="statusText">Align face &amp; click Capture Sample</div>
+                <div class="enr-cam-progress-bar">
+                  <div class="enr-cam-progress-fill" id="progressFill" style="width:100%;"></div>
+                </div>
+              </div>
+              <div class="enr-cam-error" id="camError" style="display:none;">
+                <span class="icon">&#128247;</span>
+                <p id="camErrorMsg">Camera unavailable</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right panel -->
+          <div class="enr-cam-panel">
+
+            <!-- Legacy Photo Verification -->
+            <div class="enr-panel-card" id="legacyPhotoCard" style="display:none; text-align:center;">
+              <div class="enr-panel-title">🪪 Identity Verification</div>
+              <img id="legacyPhotoImg" src="" style="max-width: 140px; border-radius: 8px; margin-top: 10px; border: 2px solid var(--border-color); box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">Ensure the person on camera matches this legacy ID photo.</p>
+            </div>
+
+            <!-- Pose guide -->
+            <div class="enr-panel-card">
+              <div class="enr-panel-title">📋 Capture Guide</div>
+              <div class="enr-pose-steps" id="poseSteps">
+                <div class="enr-pose-step active" data-idx="0"><div class="enr-step-icon">1</div><span>Face forward — straight</span></div>
+                <div class="enr-pose-step" data-idx="1"><div class="enr-step-icon">2</div><span>Turn slightly LEFT</span></div>
+                <div class="enr-pose-step" data-idx="2"><div class="enr-step-icon">3</div><span>Turn slightly RIGHT</span></div>
+                <div class="enr-pose-step" data-idx="3"><div class="enr-step-icon">4</div><span>Tilt head slightly UP</span></div>
+                <div class="enr-pose-step" data-idx="4"><div class="enr-step-icon">5</div><span>Tilt head DOWN slightly</span></div>
+                <div class="enr-pose-step" data-idx="5"><div class="enr-step-icon">6</div><span>Face forward — relaxed</span></div>
+                <div class="enr-pose-step" data-idx="6"><div class="enr-step-icon">7</div><span>Natural expression</span></div>
+                <div class="enr-pose-step" data-idx="7"><div class="enr-step-icon">8</div><span>Final — face forward</span></div>
+              </div>
+            </div>
+
+            <!-- Captured thumbnails -->
+            <div class="enr-panel-card">
+              <div class="enr-panel-title">Captured Samples</div>
+              <div class="enr-thumb-grid" id="thumbGrid"></div>
+            </div>
+
+            <!-- Tips -->
+            <div class="enr-panel-card">
+              <div class="enr-panel-title">💡 Tips for Best Results</div>
+              <div class="enr-tip-list">
+                <div class="enr-tip-item"><span class="enr-tip-icon">💡</span><span>Good, even lighting on your face</span></div>
+                <div class="enr-tip-item"><span class="enr-tip-icon">🧍</span><span>Only you in the frame</span></div>
+                <div class="enr-tip-item"><span class="enr-tip-icon">🚶</span><span>Move closer if face is small</span></div>
+                <div class="enr-tip-item"><span class="enr-tip-icon">😐</span><span>Natural expression is fine</span></div>
+                <div class="enr-tip-item"><span class="enr-tip-icon">🕶️</span><span>Remove sunglasses / masks</span></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Capture button -->
+        <div style="text-align:center;margin:24px 0 8px;">
+          <button type="button" id="captureBtn" onclick="doCapture(event)" class="enr-capture-btn"
+            onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform='scale(1)'" onmouseleave="this.style.transform='scale(1)'">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span id="captureBtnText">Capture Sample 1</span>
+          </button>
+          <div style="margin-top:10px;font-size:13px;color:var(--text-muted);">
+            Click when face looks good &amp; box is <span style="color:var(--success);font-weight:600;">GREEN</span>
+          </div>
+        </div>
+
+        <!-- Consent -->
+        <div class="enr-consent-box">
+          <span style="font-size:18px;">&#128274;</span>
+          <div>
+            <strong>Biometric Data Notice:</strong> By clicking Enroll, this employee's biometric data
+            (face embeddings and photos) will be stored for attendance tracking in accordance with
+            DPDP Act / GDPR. Consent can be withdrawn at any time via the Admin panel.
+          </div>
+        </div>
+
+        <input type="hidden" name="captured_images" id="capturedImagesInput">
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+
+        <button type="submit" id="submitBtn" class="enr-btn-submit" disabled>
+          <div class="enr-spinner"></div>
+          <span class="btn-text">Capture at least 3 samples first</span>
+        </button>
+      </div>
+    </div>
+
+  </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function loadContractors() {
+    fetch('/api/mssql/contractors/')
+      .then(r => r.json())
+      .then(data => {
+        const select = document.getElementById('contractorSelect');
+        select.innerHTML = '<option value="">-- Select Contractor --</option>';
+        data.contractors.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.code;
+          opt.textContent = c.name;
+          opt.dataset.name = c.name;
+          select.appendChild(opt);
+        });
+      });
+  }
+
+  function loadEmployees() {
+    const cSelect = document.getElementById('contractorSelect');
+    const eSelect = document.getElementById('employeeSelect');
+    const legacyCard = document.getElementById('legacyPhotoCard');
+    
+    // Update hidden fields
+    const opt = cSelect.options[cSelect.selectedIndex];
+    if(opt && opt.value) {
+        document.getElementById('id_contractor_code').value = opt.value;
+        document.getElementById('id_contractor_name').value = opt.dataset.name;
+    }
+
+    legacyCard.style.display = 'none';
+    document.getElementById('id_emp_code').value = '';
+    document.getElementById('id_name').value = '';
+
+    if (!cSelect.value) {
+      eSelect.innerHTML = '<option value="">-- Select Contractor First --</option>';
+      eSelect.disabled = true;
+      return;
+    }
+
+    eSelect.innerHTML = '<option value="">-- Loading Employees... --</option>';
+    eSelect.disabled = true;
+
+    fetch('/api/mssql/employees/' + cSelect.value + '/')
+      .then(r => r.json())
+      .then(data => {
+        eSelect.innerHTML = '<option value="">-- Select Employee --</option>';
+        data.employees.forEach(e => {
+          const opt = document.createElement('option');
+          opt.value = e.id_card ? e.id_card : e.code; // Use ID card if available, fallback to NameCode
+          opt.textContent = e.name + (e.id_card ? ' (' + e.id_card + ')' : '');
+          opt.dataset.name = e.name;
+          opt.dataset.code = e.code; // Keep original NameCode for image fetching
+          eSelect.appendChild(opt);
+        });
+        eSelect.disabled = false;
+      });
+  }
+
+  function selectEmployee() {
+    const eSelect = document.getElementById('employeeSelect');
+    const legacyCard = document.getElementById('legacyPhotoCard');
+    const legacyImg = document.getElementById('legacyPhotoImg');
+    
+    legacyCard.style.display = 'none';
+    legacyImg.src = '';
+    
+    if (!eSelect.value) return;
+    
+    const opt = eSelect.options[eSelect.selectedIndex];
+    document.getElementById('id_emp_code').value = opt.value;
+    document.getElementById('id_name').value = opt.dataset.name;
+
+    fetch('/api/mssql/image/' + opt.dataset.code + '/')
+      .then(r => r.json())
+      .then(data => {
+        if (data.image) {
+          legacyImg.src = data.image;
+          legacyCard.style.display = 'block';
+        }
+      });
+  }
+
+  (function () {
+    'use strict';
+
+    const MAX_SAMPLES = 8;
+    const MIN_SAMPLES = 5;
+
+    const POSES = [
+      'Face forward — straight',
+      'Turn slightly LEFT',
+      'Turn slightly RIGHT',
+      'Tilt head slightly UP',
+      'Tilt head DOWN slightly',
+      'Face forward — relaxed',
+      'Natural expression',
+      'Final — face forward',
+    ];
+
+    // ── State ──────────────────────────────────────────────────────
+    let capturedImages = [];
+    let streaming = false;
+    let faceIsGood = true;
+    let isIpCamera = false;
+    let activeStream = null;
+    let detectInterval = null;
+    let captureAllowed = false;
+    let stableGoodFramesCount = 0;
+    const STABLE_GOOD_FRAMES_REQUIRED = 3;
+    let isDetecting = false;
+
+    // ── DOM refs ───────────────────────────────────────────────────
+    const video = document.getElementById('video');
+    const ipImg = document.getElementById('ipImg');
+    const camSourceSelect = document.getElementById('cameraSourceSelect');
+    const overlay = document.getElementById('overlay');
+    const captureCanvas = document.getElementById('captureCanvas');
+    const statusText = document.getElementById('statusText');
+    const progressFill = document.getElementById('progressFill');
+    const thumbGrid = document.getElementById('thumbGrid');
+    const capturedInput = document.getElementById('capturedImagesInput');
+    const sampleBadge = document.getElementById('sampleBadge');
+    const submitBtn = document.getElementById('submitBtn');
+    const faceGuide = document.getElementById('faceGuide');
+    const poseBadge = document.getElementById('poseBadge');
+    const poseSteps = document.querySelectorAll('.enr-pose-step');
+    const camError = document.getElementById('camError');
+    const camErrorMsg = document.getElementById('camErrorMsg');
+    const captureBtn = document.getElementById('captureBtn');
+    const captureBtnText = document.getElementById('captureBtnText');
+    const captureFlash = document.getElementById('captureFlash');
+
+    // ── Styling helpers ──────────────────────────────────────────────
+    function setGood(msg) {
+      statusText.textContent = msg;
+      faceGuide.className = 'enr-face-guide good';
+      poseBadge.textContent = msg;
+      faceIsGood = true;
+      captureBtn.style.opacity = '1';
+      captureBtn.classList.remove('bad', 'waiting');
+      captureBtn.classList.add('good');
+    }
+    function setBad(msg) {
+      statusText.textContent = msg;
+      faceGuide.className = 'enr-face-guide bad';
+      poseBadge.textContent = msg;
+      faceIsGood = false;
+      captureAllowed = false;
+      stableGoodFramesCount = 0;
+      captureBtn.style.opacity = '0.45';
+      captureBtn.classList.remove('good', 'waiting');
+      captureBtn.classList.add('bad');
+    }
+    function setWaiting(msg) {
+      statusText.textContent = msg;
+      faceGuide.className = 'enr-face-guide';
+      poseBadge.textContent = msg;
+      faceIsGood = false;
+      captureAllowed = false;
+      captureBtn.style.opacity = '0.45';
+      captureBtn.classList.remove('good', 'bad');
+      captureBtn.classList.add('waiting');
+    }
+
+    function updatePoseSteps() {
+      poseSteps.forEach((el, i) => {
+        el.classList.remove('active', 'done');
+        const icon = el.querySelector('.enr-step-icon');
+        if (i < capturedImages.length) {
+          el.classList.add('done');
+          icon.textContent = '✓';
+        } else {
+          icon.textContent = String(i + 1);
+          if (i === capturedImages.length) el.classList.add('active');
+        }
+      });
+    }
+
+    function updateThumbs() {
+      thumbGrid.innerHTML = '';
+      capturedImages.forEach((src, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'enr-thumb-wrap';
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Sample ' + (i + 1);
+        wrap.appendChild(img);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.title = 'Remove this sample';
+        del.innerHTML = '&#10005;';
+        del.className = 'enr-thumb-remove';
+        del.onclick = () => { capturedImages.splice(i, 1); afterCapture(); };
+        wrap.appendChild(del);
+        thumbGrid.appendChild(wrap);
+      });
+      for (let i = capturedImages.length; i < MAX_SAMPLES; i++) {
+        const ph = document.createElement('div');
+        ph.className = 'enr-thumb-placeholder';
+        ph.textContent = (i < MIN_SAMPLES) ? (i + 1) + '*' : '+';
+        thumbGrid.appendChild(ph);
+      }
+    }
+
+    function afterCapture() {
+      capturedInput.value = JSON.stringify(capturedImages);
+      sampleBadge.textContent = capturedImages.length + ' / ' + MAX_SAMPLES;
+      updateThumbs();
+      updatePoseSteps();
+
+      const n = capturedImages.length;
+      const done = n >= MAX_SAMPLES;
+
+      if (done) {
+        captureBtnText.textContent = 'All ' + MAX_SAMPLES + ' samples captured!';
+        captureBtn.style.opacity = '0.5';
+        captureBtn.disabled = true;
+      } else {
+        captureBtn.disabled = false;
+        captureBtnText.textContent = 'Capture Sample ' + (n + 1);
+      }
+
+      submitBtn.disabled = n < MIN_SAMPLES;
+      if (n >= MIN_SAMPLES) {
+        submitBtn.querySelector('.btn-text').textContent =
+          done ? 'Enroll Employee (' + n + ' samples ready)'
+            : 'Enroll Employee (' + n + '/' + MAX_SAMPLES + ' captured — can enroll now)';
+      } else {
+        submitBtn.querySelector('.btn-text').textContent =
+          'Capture at least ' + MIN_SAMPLES + ' samples first (' + n + '/' + MIN_SAMPLES + ')';
+      }
+    }
+
+    function getMediaSource() { return isIpCamera ? ipImg : video; }
+    function sourceReady() { return isIpCamera ? ipImg.naturalWidth > 0 : video.readyState >= 2; }
+
+    function sizeCanvasesToSource() {
+      const w = isIpCamera ? (ipImg.naturalWidth || 640) : (video.videoWidth || 640);
+      const h = isIpCamera ? (ipImg.naturalHeight || 480) : (video.videoHeight || 480);
+      overlay.width = w; overlay.height = h;
+      captureCanvas.width = w; captureCanvas.height = h;
+    }
+
+    // ── Media source switching ──────────────────────────────────────
+    function stopWebcam() {
+      if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
+    }
+    function stopIpCamera() { ipImg.onload = null; ipImg.onerror = null; ipImg.src = ''; }
+    function stopDetectLoop() { if (detectInterval) { clearInterval(detectInterval); detectInterval = null; } }
+
+    function startWebcam() {
+      streaming = false;
+      stopDetectLoop(); stopIpCamera();
+      isIpCamera = false;
+      ipImg.style.display = 'none';
+      video.style.display = 'block';
+      camError.style.display = 'none';
+      setWaiting('Starting webcam...');
+
+      // FIX-SEC-1: navigator.mediaDevices is only defined in a secure
+      // context (HTTPS, or http://localhost). Opening this page over plain
+      // HTTP via a LAN IP (e.g. http://192.0.2.x:8000 — the common way
+      // this app gets accessed on-prem) makes `navigator.mediaDevices`
+      // `undefined`, so `.getUserMedia` on the next line was throwing a
+      // synchronous TypeError *before* the promise chain below even starts
+      // — which means the .catch() error handler never ran, and the webcam
+      // just silently appeared "not detected" with no message at all. IP
+      // cameras (MJPEG) were unaffected since they don't use getUserMedia,
+      // which is exactly the asymmetry that was being reported.
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camError.style.display = 'flex';
+        camErrorMsg.textContent = window.location.protocol === 'https:'
+          ? 'Browser webcam API is unavailable in this browser.'
+          : 'Browser webcam requires a secure connection (HTTPS or localhost). ' +
+            'This page was opened over plain HTTP at "' + window.location.hostname + '", ' +
+            'so the browser blocks camera access. Ask your admin to enable HTTPS, or use ' +
+            'one of the IP Camera options above instead.';
+        setBad('Webcam unavailable (insecure context)');
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+      })
+        .then(stream => {
+          activeStream = stream;
+          video.srcObject = stream;
+          streaming = true;
+          sizeCanvasesToSource();
+          setGood(POSES[capturedImages.length] || 'Align your face');
+          startDetectLoop();
+          video.onloadedmetadata = () => { sizeCanvasesToSource(); };
+        })
+        .catch(err => {
+          camError.style.display = 'flex';
+          camErrorMsg.textContent = 'Webcam access denied: ' + err.message;
+          setBad('Webcam unavailable');
+        });
+    }
+
+    function startIpCamera(mjpegUrl) {
+      streaming = false;
+      stopDetectLoop(); stopWebcam();
+      isIpCamera = true;
+      video.style.display = 'none';
+      ipImg.style.display = 'block';
+      camError.style.display = 'none';
+
+      let dots = 0;
+      const connectingInterval = setInterval(() => {
+        dots = (dots + 1) % 4;
+        setWaiting('Connecting to IP camera' + '.'.repeat(dots));
+      }, 400);
+
+      let retryCount = 0;
+      const MAX_RETRIES = 3;
+
+      function tryConnect() {
+        ipImg.onload = null; ipImg.onerror = null; ipImg.src = '';
+        setTimeout(() => {
+          ipImg.onload = () => {
+            clearInterval(connectingInterval);
+            sizeCanvasesToSource();
+            streaming = true;
+            setGood(POSES[capturedImages.length] || 'Align your face');
+            startDetectLoop();
+          };
+          ipImg.onerror = () => {
+            if (retryCount < MAX_RETRIES) {
+              retryCount++;
+              setWaiting('Retrying connection (' + retryCount + '/' + MAX_RETRIES + ')...');
+              setTimeout(tryConnect, 1500);
+            } else {
+              clearInterval(connectingInterval);
+              streaming = false;
+              camError.style.display = 'flex';
+              camErrorMsg.textContent = 'Failed to connect to IP camera after ' + MAX_RETRIES + ' attempts. Make sure the camera watcher is running.';
+              setBad('IP camera unavailable');
+            }
+          };
+          ipImg.src = mjpegUrl + (mjpegUrl.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+        }, 200);
+      }
+      tryConnect();
+    }
+
+    camSourceSelect.addEventListener('change', (e) => {
+      const opt = e.target.selectedOptions[0];
+      if (e.target.value === 'webcam') startWebcam();
+      else if (opt && opt.dataset.mjpeg) startIpCamera(opt.dataset.mjpeg);
+    });
+
+    function drawGuideBox(ctx, ok) {
+      const w = overlay.width, h = overlay.height;
+      const boxW = Math.round(w * 0.40), boxH = Math.round(h * 0.55);
+      const boxX = Math.round((w - boxW) / 2), boxY = Math.round((h - boxH) / 2);
+      ctx.strokeStyle = ok ? '#34d399' : '#f87171';
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = ok ? 'rgba(52,211,153,0.5)' : 'rgba(248,113,113,0.5)';
+      ctx.beginPath();
+      const r = 16;
+      ctx.moveTo(boxX + r, boxY);
+      ctx.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + boxH, r);
+      ctx.arcTo(boxX + boxW, boxY + boxH, boxX, boxY + boxH, r);
+      ctx.arcTo(boxX, boxY + boxH, boxX, boxY, r);
+      ctx.arcTo(boxX, boxY, boxX + boxW, boxY, r);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // ── Detection loop ───────────────────────────────────────────────
+    function startDetectLoop() { stopDetectLoop(); detectInterval = setInterval(runDetectTick, 250); }
+
+    async function runDetectTick() {
+      if (!streaming || !sourceReady() || isDetecting) return;
+      if (capturedImages.length >= MAX_SAMPLES) {
+        setGood('All samples captured — ready to enroll!');
+        captureAllowed = false;
+        const ctx = overlay.getContext('2d');
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        drawGuideBox(ctx, true);
+        return;
+      }
+      
+      isDetecting = true;
+      try {
+        const src = getMediaSource();
+        const w = (isIpCamera ? (src.naturalWidth || 640) : (src.videoWidth || 640));
+        const h = (isIpCamera ? (src.naturalHeight || 480) : (src.videoHeight || 480));
+        
+        // Use capture canvas as temp buffer to get base64
+        captureCanvas.width = w; captureCanvas.height = h;
+        const tempCtx = captureCanvas.getContext('2d');
+        tempCtx.drawImage(src, 0, 0, w, h);
+        
+        // Heavy compression for the API call (quality 0.5) to keep it lightweight
+        const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.5);
+        
+        const response = await fetch('/api/enroll-quality-check/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ image: dataUrl })
+        });
+        
+        const result = await response.json();
+        
+        const ctx = overlay.getContext('2d');
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        
+        if (result.error) {
+            setBad(result.error);
+            drawGuideBox(ctx, false);
+            progressFill.style.width = '0%';
+        } else if (result.reason !== "Excellent — capture ready") {
+            setBad(result.reason);
+            drawGuideBox(ctx, false);
+            progressFill.style.width = '0%';
+        } else {
+            stableGoodFramesCount++;
+            drawGuideBox(ctx, true);
+            
+            if (stableGoodFramesCount >= STABLE_GOOD_FRAMES_REQUIRED) {
+                captureAllowed = true;
+                progressFill.style.width = '100%';
+                const n = capturedImages.length;
+                const next = POSES[n] || 'Capture';
+                
+                // Emphasize the current required pose for guidance
+                if (POSES[n].toLowerCase().includes(result.pose_label.toLowerCase()) || result.pose_label === "STRAIGHT") {
+                    setGood('🟢 Ready — Click CAPTURE  |  Required: ' + next);
+                } else {
+                    setWaiting(`🟡 Almost ready... (Detected: ${result.pose_label}, Required: ${next})`);
+                    captureAllowed = false; // block if pose doesn't vaguely match
+                }
+            } else {
+                setWaiting(`🟡 Stabilizing... Hold still (${stableGoodFramesCount}/${STABLE_GOOD_FRAMES_REQUIRED})`);
+                progressFill.style.width = `${(stableGoodFramesCount / STABLE_GOOD_FRAMES_REQUIRED) * 100}%`;
+            }
+        }
+      } catch (err) {
+        console.error("Quality API check failed", err);
+      } finally {
+        isDetecting = false;
+      }
+    }
+
+    // ── CAPTURE BUTTON ───────────────────────────────────────────────
+    window.doCapture = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (capturedImages.length >= MAX_SAMPLES || !captureAllowed) return;
+      
+      // Prevent double click during cooldown
+      captureAllowed = false;
+      stableGoodFramesCount = 0;
+
+      captureFlash.style.opacity = '0.85';
+      setTimeout(() => { captureFlash.style.opacity = '0'; }, 120);
+
+      const src = getMediaSource();
+      const w = (isIpCamera ? (src.naturalWidth || 640) : (src.videoWidth || 640));
+      const h = (isIpCamera ? (src.naturalHeight || 480) : (src.videoHeight || 480));
+      captureCanvas.width = w; captureCanvas.height = h;
+
+      const ctx = captureCanvas.getContext('2d');
+      try {
+        ctx.drawImage(src, 0, 0, w, h);
+        // FIX-IMG-1: quality was 0.70 — these captures go straight into the
+        // face gallery used for matching, so soft/compressed samples here
+        // degrade recognition accuracy downstream, not just how they look
+        // in the review thumbnail. Recognition snapshots elsewhere in the
+        // pipeline already use 0.90-0.95; enrollment capture should too.
+        capturedImages.push(captureCanvas.toDataURL('image/jpeg', 0.92));
+        afterCapture();
+      } catch (err) {
+        console.error('Capture failed:', err);
+        setBad('Capture failed: ' + err.message);
+        return;
+      }
+
+      captureBtnText.textContent = 'Captured! (' + capturedImages.length + '/' + MAX_SAMPLES + ')';
+      setTimeout(() => {
+        if (capturedImages.length < MAX_SAMPLES) captureBtnText.textContent = 'Capture Sample ' + (capturedImages.length + 1);
+      }, 1000);
+    };
+
+    // ── Submit guard ─────────────────────────────────────────────────
+    document.getElementById('enrollForm').addEventListener('submit', function (e) {
+      if (capturedImages.length < MIN_SAMPLES) {
+        e.preventDefault();
+        setBad('Capture at least ' + MIN_SAMPLES + ' samples before enrolling');
+        return;
+      }
+      submitBtn.classList.add('loading');
+      submitBtn.disabled = true;
+    });
+
+    // Attach form-control class to Django-generated inputs
+    document.querySelectorAll('input[type=text], input[type=number], select').forEach(el => {
+      if (!el.classList.contains('enr-form-control')) el.classList.add('enr-form-control');
+    });
+
+    window.addEventListener('beforeunload', () => { stopDetectLoop(); stopWebcam(); stopIpCamera(); });
+
+    // ── Init ─────────────────────────────────────────────────────────
+    loadContractors();
+    updateThumbs();
+    updatePoseSteps();
+    afterCapture();
+    startWebcam(); // default source
+  })();
+</script>
+{% endblock %}

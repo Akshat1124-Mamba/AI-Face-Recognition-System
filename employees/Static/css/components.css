@@ -1,0 +1,56 @@
+/* ============================================================
+   Enterprise Shared Components — used across Daily In/Out, Group
+   Captures, Dashboard, and future pages migrated onto base.html.
+   ============================================================ */
+
+/* ── KPI stat cards ──────────────────────────────────────── */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; transition: var(--transition); }
+.stat-card:hover { border-color: var(--border-bright); transform: translateY(-1px); }
+.stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 800; color: var(--text-primary); }
+.stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* ── Filter bar ──────────────────────────────────────────── */
+.filter-bar { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 24px; display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.filter-input, .filter-select { background: var(--bg-input); border: 1px solid var(--border-bright); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); font-size: 13px; font-family: inherit; transition: var(--transition); outline: none; }
+.filter-input:focus, .filter-select:focus { border-color: var(--accent); }
+
+/* ── Data table ──────────────────────────────────────────── */
+.table-card { background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; max-height: calc(100vh - 320px); overflow-y: auto; }
+.table-card::-webkit-scrollbar { width: 10px; }
+.table-card::-webkit-scrollbar-track { background: transparent; }
+.table-card::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 20px; }
+.table-card::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+table { width: 100%; border-collapse: collapse; }
+thead th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--bg-card-solid); position: sticky; top: 0; z-index: 5; }
+tbody td { padding: 14px 20px; font-size: 13.5px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg-hover); }
+.emp-name { font-weight: 600; }
+.emp-code { font-size: 11px; color: var(--text-muted); }
+.cam-tag { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Status pills / badges ───────────────────────────────── */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+.pill-in { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+.pill-out { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+.pill-open { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; backdrop-filter: blur(8px); }
+.badge-purple { background: rgba(168,85,247,0.85); color: #fff; }
+.badge-green { background: rgba(16,185,129,0.85); color: #fff; }
+.badge-orange { background: rgba(245,158,11,0.85); color: #fff; }
+
+/* ── Empty states ────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 80px 24px; color: var(--text-muted); }
+.empty-icon { font-size: 56px; margin-bottom: 16px; opacity: 0.4; }
+.empty-title { font-size: 18px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; }
+.empty-sub { font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .app-sidebar { width: 0; overflow: hidden; }
+  table { font-size: 12px; }
+}

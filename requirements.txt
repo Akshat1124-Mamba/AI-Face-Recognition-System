@@ -1,0 +1,31 @@
+# Core Framework & Web Server
+Django>=5.0,<5.3
+django-jazzmin>=3.0.0
+whitenoise>=6.6.0
+waitress>=3.0.0
+
+# Database Connectivity (MSSQL)
+mssql-django>=1.4
+pyodbc>=5.0.0
+
+# Asynchronous Task Queue & Cache
+celery>=5.3.0
+redis>=4.6.0
+kombu>=5.3.0
+
+# Computer Vision & Deep Learning
+numpy>=1.26.0,<2.0.0
+opencv-python>=4.8.0
+insightface>=0.7.3
+onnxruntime>=1.16.0
+pillow>=10.0.0
+scikit-image>=0.21.0
+scipy>=1.11.0
+
+# Utilities & Reporting
+openpyxl>=3.1.0
+python-dotenv>=1.0.0
+python-dateutil>=2.8.2
+pytz>=2023.3
+psutil>=5.9.0
+requests>=2.31.0

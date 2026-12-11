@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Attendance Management — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Attendance Management with advanced filtering.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern aesthetic matching Enterprise Enterprise style but with the layout requested */
+    .app-att-layout {
+        display: flex;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        height: calc(100vh - 60px); /* header offset */
+        overflow: hidden;
+    }
+    
+    .app-att-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-width: 0; /* flexbox text truncation trick */
+    }
+    
+    .app-att-sidebar {
+        width: 320px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+    }
+    
+    .app-att-panel {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        padding: 1rem;
+    }
+    
+    .app-att-header h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #b91c1c; /* Requested red title */
+        margin-bottom: 1rem;
+    }
+    
+    .app-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+    }
+    
+    .app-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .app-filter-group label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #b91c1c; /* Requested red label */
+    }
+    
+    .app-filter-group select, 
+    .app-filter-group input[type="text"], 
+    .app-filter-group input[type="date"],
+    .app-filter-group input[type="number"] {
+        padding: 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        width: 100%;
+        background-color: #f9fafb;
+    }
+    
+    .app-filter-group select:focus, 
+    .app-filter-group input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px #93c5fd;
+    }
+    
+    /* Right Sidebar styling */
+    .app-sidebar-box {
+        border: 1px solid #d1d5db;
+        padding: 0.75rem;
+        border-radius: 6px;
+        margin-bottom: 0.75rem;
+    }
+    
+    .app-sidebar-box-title {
+        font-size: 0.875rem;
+        color: #4b5563;
+        margin-top: -1.25rem;
+        background: white;
+        display: inline-block;
+        padding: 0 0.5rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+    
+    .app-checkbox-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .app-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    .app-checkbox-item input[type="checkbox"] {
+        width: 1rem;
+        height: 1rem;
+        accent-color: #dc2626;
+    }
+    
+    .status-red { color: #dc2626; font-weight: 500; }
+    
+    /* Advanced Filter inline inputs */
+    .app-adv-row {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        margin-top: 0.25rem;
+    }
+    .app-adv-row select { width: 3rem; }
+    .app-adv-row input { width: 4rem; }
+    
+    /* Buttons */
+    .app-btn {
+        width: 100%;
+        padding: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: 1px solid #d1d5db;
+        background: linear-gradient(to bottom, #f9fafb, #e5e7eb);
+        border-radius: 4px;
+        cursor: pointer;
+        margin-bottom: 0.5rem;
+        color: #1f2937;
+    }
+    .app-btn:hover { background: #e5e7eb; }
+    
+    .app-btn-exit {
+        background: linear-gradient(to bottom, #fde047, #eab308);
+        border-color: #ca8a04;
+        width: 50%;
+        margin: 1rem auto;
+        display: block;
+    }
+    
+    /* Table styling */
+    .app-table-container {
+        flex: 1;
+        overflow: auto;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+    }
+    
+    .app-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        white-space: nowrap;
+    }
+    
+    .app-table th {
+        background: #fef08a; /* yellowish header from image */
+        padding: 0.5rem;
+        text-align: left;
+        border: 1px solid #d1d5db;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        color: #854d0e;
+        font-weight: 600;
+    }
+    
+    .app-table td {
+        padding: 0.4rem 0.5rem;
+        border: 1px solid #d1d5db;
+        color: #1f2937; /* Force dark text in table */
+    }
+    
+    .app-table tr:nth-child(even) {
+        background-color: #f9fafb;
+    }
+    
+    .app-table tr:hover {
+        background-color: #bfdbfe; /* Selection highlight */
+    }
+    
+    .app-status-present { font-weight: 500; }
+    
+    .app-footer-text {
+        font-size: 0.75rem;
+        color: #dc2626;
+        text-align: right;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="GET" action="{% url 'attendance_management' %}" id="attendance-form">
+    <div class="app-att-layout">
+        <!-- Left Side: Top Filters + Table -->
+        <div class="app-att-main">
+            <div class="app-att-panel app-att-header">
+                <h2>Attendance Management</h2>
+                    
+                    <div class="app-filter-grid">
+                        <div class="app-filter-group">
+                            <label>Work Order</label>
+                            <select name="work_order">
+                                <option value="">--ALL--</option>
+                                {% for w in work_orders %}
+                                <option value="{{ w.code }}" {% if work_order_filter == w.code %}selected{% endif %}>{{ w.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Department</label>
+                            <select name="department">
+                                <option value="">--ALL--</option>
+                                {% for d in departments %}
+                                <option value="{{ d.code }}" {% if department_filter == d.code %}selected{% endif %}>{{ d.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Section</label>
+                            <select name="section">
+                                <option value="">--ALL--</option>
+                                {% for s in sections %}
+                                <option value="{{ s.code }}" {% if section_filter == s.code %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Contractor</label>
+                            <select name="contractor">
+                                <option value="">--ALL--</option>
+                                {% for c in contractors %}
+                                <option value="{{ c.code }}" {% if contractor_filter == c.code %}selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Division</label>
+                            <select name="division">
+                                <option value="">--ALL--</option>
+                                {% for div in divisions %}
+                                <option value="{{ div.code }}" {% if division_filter == div.code %}selected{% endif %}>{{ div.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Card Type</label>
+                            <select name="card_type">
+                                <option value="">--ALL--</option>
+                                {% for ct in card_types %}
+                                <option value="{{ ct.code }}" {% if card_type_filter == ct.code %}selected{% endif %}>{{ ct.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Shift</label>
+                            <select name="shift">
+                                <option value="">--ALL--</option>
+                                {% for s in shift_options %}
+                                <option value="{{ s.code }}" {% if shift_filter == s.code|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group" style="grid-column: span 2;">
+                            <label>Name/BarCode/Id No</label>
+                            <input type="text" name="name_id" value="{{ name_id_filter }}" placeholder="Search...">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="app-att-panel app-table-container">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th>Workman</th>
+                                <th>Contractor</th>
+                                <th>In Date Time</th>
+                                <th>Out Date Time</th>
+                                <th>IdCardNo</th>
+                                <th>Man Hours</th>
+                                <th>Over Time</th>
+                                <th>Status</th>
+                                <th>Shift</th>
+                                <th>Remark</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in results %}
+                            <tr>
+                                <td>{{ r.workman }}</td>
+                                <td>{{ r.contractor }}</td>
+                                <td>{{ r.in_time }}</td>
+                                <td>{{ r.out_time }}</td>
+                                <td>{{ r.id_card }}</td>
+                                <td>{{ r.man_hours }}</td>
+                                <td>{{ r.over_time }}</td>
+                                <td>{{ r.status }}</td>
+                                <td>{{ r.shift }}</td>
+                                <td>{{ r.remark }}</td>
+                                <td>{{ r.date }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="11" style="text-align: center; padding: 2rem;">No data found. Click 'Apply' to load data based on filters.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 0.875rem; color: #dc2626; font-weight: 600;">Total : {{ results|length }}</div>
+                    <div class="app-footer-text">( Manually changed indicated in Red color. )</div>
+                </div>
+            </div>
+            
+            <!-- Right Sidebar: Filters & Actions -->
+            <div class="app-att-sidebar">
+                <div class="app-att-panel">
+                    <div class="app-sidebar-box">
+                        <span class="app-sidebar-box-title">Date Filter</span>
+                        <div class="app-filter-group" style="margin-bottom: 0.5rem;">
+                            <label style="color: #4b5563;">From Date</label>
+                            <input type="date" name="from_date" value="{{ from_date }}">
+                        </div>
+                        <div class="app-filter-group">
+                            <label style="color: #4b5563;">To Date</label>
+                            <input type="date" name="to_date" value="{{ to_date }}">
+                        </div>
+                    </div>
+                    
+                    <div class="app-sidebar-box">
+                        <span class="app-sidebar-box-title">Status Filter</span>
+                        <div class="app-checkbox-list">
+                            <label class="app-checkbox-item status-red">
+                                <input type="checkbox" name="status_present" {% if show_present %}checked{% endif %}> Present
+                            </label>
+                            <label class="app-checkbox-item status-red">
+                                <input type="checkbox" name="status_absent" {% if show_absent %}checked{% endif %}> Absent
+                            </label>
+                            <label class="app-checkbox-item status-red">
+                                <input type="checkbox" name="status_half_day" {% if show_half_day %}checked{% endif %}> Half Day
+                            </label>
+                            <label class="app-checkbox-item">
+                                <input type="checkbox" name="status_weekly_off" {% if show_weekly_off %}checked{% endif %}> Weekly Off
+                            </label>
+                            <label class="app-checkbox-item">
+                                <input type="checkbox" name="status_holiday" {% if show_holiday %}checked{% endif %}> Holiday / NH
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="app-sidebar-box">
+                        <span class="app-sidebar-box-title">Exception Filter</span>
+                        <div class="app-checkbox-list">
+                            <label class="app-checkbox-item status-red">
+                                <input type="checkbox" name="exception_single_punch" {% if show_single_punch %}checked{% endif %}> Single Punch
+                            </label>
+                            <label class="app-checkbox-item">
+                                <input type="checkbox" name="exception_out_of_shift" {% if show_out_of_shift %}checked{% endif %}> Out of Shift
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="app-sidebar-box">
+                        <span class="app-sidebar-box-title">Advance Filter</span>
+                        <div class="app-checkbox-list">
+                            <label class="app-checkbox-item status-red">
+                                <input type="checkbox" name="adv_man_hrs"> Man Hrs Filter
+                            </label>
+                            <div class="app-adv-row">
+                                <span style="font-size:0.75rem; color:#4b5563;">Hrs</span>
+                                <select name="man_hrs_op">
+                                    <option value="=" {% if man_hrs_op == '=' %}selected{% endif %}>=</option>
+                                    <option value=">" {% if man_hrs_op == '>' %}selected{% endif %}>&gt;</option>
+                                    <option value="<" {% if man_hrs_op == '<' %}selected{% endif %}>&lt;</option>
+                                </select>
+                                <input type="number" step="0.01" name="man_hrs_val" value="{{ man_hrs_val }}">
+                            </div>
+                            
+                            <label class="app-checkbox-item status-red" style="margin-top:0.5rem;">
+                                <input type="checkbox" name="adv_ot_hrs"> Over Time Filter
+                            </label>
+                            <div class="app-adv-row">
+                                <span style="font-size:0.75rem; color:#4b5563;">Hrs</span>
+                                <select name="ot_hrs_op">
+                                    <option value="=" {% if ot_hrs_op == '=' %}selected{% endif %}>=</option>
+                                    <option value=">" {% if ot_hrs_op == '>' %}selected{% endif %}>&gt;</option>
+                                    <option value="<" {% if ot_hrs_op == '<' %}selected{% endif %}>&lt;</option>
+                                </select>
+                                <input type="number" step="0.01" name="ot_hrs_val" value="{{ ot_hrs_val }}">
+                            </div>
+                            
+                            <label class="app-checkbox-item" style="margin-top:0.5rem;">
+                                <input type="checkbox" name="manually_edited"> Manually Edited Only
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="app-btn" style="margin-top: 1rem;">Apply</button>
+                    <button type="submit" name="action" value="export" class="app-btn">Export</button>
+                    <button type="button" class="app-btn">Re-Calculate</button>
+                    <button type="button" class="app-btn">View Shift Timings</button>
+                    
+                    <a href="/" style="text-decoration: none;"><button type="button" class="app-btn app-btn-exit">Exit</button></a>
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}

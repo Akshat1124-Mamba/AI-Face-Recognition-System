@@ -1,0 +1,3004 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI vs Legacy Comparison — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Reconciliation and comparison between AI Face Recognition and Legacy Biometric system.{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Constrain the entire viewport so the window never scrolls or clips the page */
+    html, body {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    .app-app {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    .app-main {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    main.main-content {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+    }
+
+    .topbar {
+        flex-shrink: 0 !important;
+    }
+
+    .page-body {
+        padding: 0.5rem 1rem !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: calc(100vh - 65px) !important;
+        max-height: calc(100vh - 65px) !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    
+    #comparison-form {
+        flex: 1 !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+
+    .app-att-layout {
+        display: flex !important;
+        gap: 0.85rem !important;
+        padding: 0 !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+    
+    .app-att-main {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.35rem !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .app-view-nav {
+        flex-shrink: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    #grid-view-panel {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        gap: 0.35rem !important;
+    }
+
+    .app-att-header {
+        flex-shrink: 0 !important;
+        padding: 0.45rem 0.75rem !important;
+    }
+    
+    .app-att-sidebar {
+        width: 310px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        overflow-y: auto;
+        height: 100%;
+        padding-right: 0.25rem;
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 #f1f5f9;
+    }
+    
+    .app-att-panel {
+        background: var(--bg-card, #ffffff);
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    
+    .app-att-header h2 {
+        font-size: 1.05rem !important;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin-bottom: 0.35rem !important;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    /* KPI Stats Bar - all 7 cards in 1 compact row */
+    .app-kpi-bar {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr) !important;
+        gap: 0.35rem !important;
+        margin-bottom: 0.35rem !important;
+    }
+    
+    .app-kpi-card {
+        padding: 0.3rem 0.45rem !important;
+        border-radius: 5px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem !important;
+    }
+    
+    .app-kpi-card .num {
+        font-size: 1.15rem !important;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    
+    .app-kpi-card .lbl {
+        font-size: 0.64rem !important;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .kpi-total .num { color: #0f172a; }
+    .kpi-match { background: #f0fdf4; border-color: #bbf7d0; }
+    .kpi-match .num { color: #166534; }
+    .kpi-ai-both { background: #ecfdf5; border-color: #a7f3d0; }
+    .kpi-ai-both .num { color: #047857; }
+    .kpi-ai-out-missed { background: #fffbeb; border-color: #fde68a; }
+    .kpi-ai-out-missed .num { color: #b45309; }
+    .kpi-ai { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi-ai .num { color: #1d4ed8; }
+    .kpi-leg { background: #fefce8; border-color: #fef08a; }
+    .kpi-leg .num { color: #854d0e; }
+    .kpi-disc { background: #fff1f2; border-color: #fecdd3; }
+    .kpi-disc .num { color: #be123c; }
+
+    .app-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
+        gap: 0.35rem !important;
+    }
+    
+    .app-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem !important;
+    }
+    
+    .app-filter-group label {
+        font-size: 0.68rem !important;
+        font-weight: 700;
+        color: #334155;
+    }
+    
+    .app-filter-group select, 
+    .app-filter-group input[type="text"], 
+    .app-filter-group input[type="date"],
+    .app-filter-group input[type="number"] {
+        padding: 0.2rem 0.4rem !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        font-size: 0.78rem !important;
+        height: 27px !important;
+        width: 100%;
+        background-color: #f8fafc;
+        color: #0f172a;
+    }
+    
+    .app-filter-group select:focus, 
+    .app-filter-group input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    
+    /* Right Sidebar styling */
+    .app-sidebar-box {
+        border: 1px solid #cbd5e1;
+        padding: 0.55rem 0.65rem !important;
+        border-radius: 6px;
+        margin-bottom: 0.45rem !important;
+        background: #ffffff;
+    }
+    
+    .app-sidebar-box-title {
+        font-size: 0.75rem !important;
+        color: #1e293b;
+        margin-top: -1rem !important;
+        background: #ffffff;
+        display: inline-block;
+        padding: 0 0.35rem !important;
+        font-weight: 700;
+        margin-bottom: 0.3rem !important;
+    }
+    
+    .app-checkbox-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem !important;
+    }
+    
+    .app-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.75rem !important;
+        color: #334155;
+    }
+    
+    .app-checkbox-item input[type="checkbox"],
+    .app-checkbox-item input[type="radio"] {
+        width: 0.9rem;
+        height: 0.9rem;
+        accent-color: #1d4ed8;
+    }
+
+    .badge-match {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+    }
+    .badge-ai-only {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #93c5fd;
+    }
+    .badge-leg-only {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fcd34d;
+    }
+    .badge-absent {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #64748b;
+        border: 1px solid #cbd5e1;
+    }
+
+    /* Buttons */
+    .app-btn {
+        width: 100%;
+        padding: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        border: 1px solid #cbd5e1;
+        background: linear-gradient(to bottom, #ffffff, #f1f5f9);
+        border-radius: 4px;
+        cursor: pointer;
+        margin-bottom: 0.4rem;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        transition: all 0.15s ease;
+    }
+    .app-btn:hover { background: #e2e8f0; }
+    
+    .app-btn-primary {
+        background: linear-gradient(to bottom, #2563eb, #1d4ed8);
+        border-color: #1e40af;
+        color: #ffffff;
+    }
+    .app-btn-primary:hover { background: #1d4ed8; }
+
+    .app-btn-excel {
+        background: linear-gradient(to bottom, #16a34a, #15803d);
+        border-color: #166534;
+        color: #ffffff;
+    }
+    .app-btn-excel:hover { background: #15803d; }
+
+    .app-btn-exit {
+        background: linear-gradient(to bottom, #fde047, #eab308);
+        border-color: #ca8a04;
+        color: #713f12;
+        width: 60%;
+        margin: 0.75rem auto 0;
+    }
+    
+    /* Table styling */
+    .app-table-container {
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: auto !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        position: relative;
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
+    /* Custom visible scrollbars */
+    .app-table-container::-webkit-scrollbar,
+    .app-att-sidebar::-webkit-scrollbar,
+    .audit-report-container::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    .app-table-container::-webkit-scrollbar-track,
+    .app-att-sidebar::-webkit-scrollbar-track,
+    .audit-report-container::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 4px;
+    }
+    .app-table-container::-webkit-scrollbar-thumb,
+    .app-att-sidebar::-webkit-scrollbar-thumb,
+    .audit-report-container::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 4px;
+        border: 2px solid #f1f5f9;
+    }
+    .app-table-container::-webkit-scrollbar-thumb:hover,
+    .app-att-sidebar::-webkit-scrollbar-thumb:hover,
+    .audit-report-container::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+    }
+    
+    .app-table {
+        width: max-content !important;
+        min-width: 100% !important;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+    
+    .app-table thead tr.super-header th {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.74rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border: 1px solid #cbd5e1;
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        line-height: 1.2;
+        height: 27px;
+        box-sizing: border-box;
+    }
+    
+    .app-table thead tr.sub-header th {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.74rem;
+        font-weight: 700;
+        border: 1px solid #cbd5e1;
+        position: sticky;
+        top: 26px;
+        z-index: 11;
+        background: #f8fafc;
+        color: #1e293b;
+        line-height: 1.2;
+        height: 27px;
+        box-sizing: border-box;
+    }
+    
+    .app-table td {
+        padding: 0.28rem 0.5rem;
+        border: 1px solid #e2e8f0;
+        color: #1e293b;
+        font-size: 0.78rem;
+    }
+    
+    .app-table tr:nth-child(even) { background-color: #f8fafc; }
+    .app-table tr:hover { background-color: #e0f2fe; }
+
+    .col-leg { background: rgba(238, 242, 255, 0.45); }
+    .col-ai { background: rgba(240, 253, 244, 0.45); }
+    .col-rec { background: rgba(254, 243, 199, 0.3); }
+
+    .diff-pos { color: #b91c1c; font-weight: 700; }
+    .diff-neg { color: #047857; font-weight: 700; }
+    .diff-zero { color: #475569; font-weight: 600; }
+
+    /* View Switcher Tabs */
+    .app-view-nav {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.75rem;
+        background: #f1f5f9;
+        padding: 0.25rem;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        width: fit-content;
+    }
+    .app-tab-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 1rem;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .app-tab-btn:hover {
+        color: #0f172a;
+        background: rgba(255,255,255,0.7);
+    }
+    .app-tab-btn.active {
+        background: #ffffff;
+        color: #1e3a8a;
+        font-weight: 800;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .audit-badge-pill {
+        background: #2563eb;
+        color: #ffffff;
+        padding: 0.15rem 0.55rem;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 800;
+    }
+
+    /* Full Audit Report Styles */
+    .audit-report-container {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        overflow-y: auto;
+        padding-right: 0.25rem;
+    }
+    .audit-header-banner {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #3b82f6 100%);
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 1.15rem 1.4rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .audit-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.65rem;
+    }
+    .audit-kpi-item {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.75rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        border-left: 4px solid #cbd5e1;
+    }
+    .audit-kpi-item .num {
+        font-size: 1.45rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    .audit-kpi-item .lbl {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #64748b;
+    }
+    .audit-kpi-item .sub {
+        font-size: 0.68rem;
+        color: #94a3b8;
+    }
+    .audit-kpi-leg { border-left-color: #854d0e; }
+    .audit-kpi-leg .num { color: #854d0e; }
+    .audit-kpi-enr { border-left-color: #2563eb; }
+    .audit-kpi-enr .num { color: #2563eb; }
+    .audit-kpi-match { border-left-color: #16a34a; }
+    .audit-kpi-match .num { color: #16a34a; }
+    .audit-kpi-acc { border-left-color: #059669; background: #f0fdf4; }
+    .audit-kpi-acc .num { color: #047857; }
+    .audit-kpi-both { border-left-color: #0d9488; }
+    .audit-kpi-both .num { color: #0f766e; }
+    .audit-kpi-out { border-left-color: #d97706; }
+    .audit-kpi-out .num { color: #b45309; }
+    .audit-kpi-miss { border-left-color: #dc2626; }
+    .audit-kpi-miss .num { color: #b91c1c; }
+    .audit-kpi-leak { border-left-color: #9333ea; background: #faf5ff; }
+    .audit-kpi-leak .num { color: #7e22ce; }
+    .audit-kpi-unenr { border-left-color: #64748b; background: #f8fafc; }
+    .audit-kpi-unenr .num { color: #475569; }
+
+    .audit-charts-container {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr 0.85fr;
+        gap: 0.9rem;
+    }
+    @media (max-width: 1250px) {
+        .audit-charts-container {
+            grid-template-columns: 1fr;
+        }
+    }
+    .audit-chart-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.9rem;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .audit-chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.65rem;
+        border-bottom: 1px solid #f1f5f9;
+        padding-bottom: 0.4rem;
+    }
+    .audit-chart-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .audit-chart-canvas-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 200px;
+        height: 220px;
+        overflow: hidden;
+    }
+    .audit-chart-canvas-wrap canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+
+    .audit-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .audit-table-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .audit-table-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #1e3a8a;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .audit-matrix-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+    }
+    .audit-matrix-tbl th {
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 800;
+        padding: 0.55rem 0.65rem;
+        border: 1px solid #cbd5e1;
+        text-align: center;
+    }
+    .audit-matrix-tbl td {
+        padding: 0.45rem 0.65rem;
+        border: 1px solid #e2e8f0;
+        vertical-align: middle;
+    }
+    .audit-matrix-tbl tr:hover {
+        background: #f8fafc;
+    }
+    .audit-matrix-tbl tr.totals-row td {
+        background: #e2e8f0;
+        font-weight: 800;
+        color: #0f172a;
+        border-top: 2px solid #94a3b8;
+    }
+
+    /* Badge Pills (Screen & Print unified) */
+    .badge-pill-acc-high {
+        background: #dcfce7 !important;
+        color: #166534 !important;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #86efac !important;
+        font-weight: 800;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .badge-pill-acc-mid {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #fcd34d !important;
+        font-weight: 800;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .badge-pill-acc-low {
+        background: #fee2e2 !important;
+        color: #991b1b !important;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #fca5a5 !important;
+        font-weight: 800;
+        display: inline-block;
+        white-space: nowrap;
+    }
+
+    .badge-pill-status-optimal {
+        background: #dcfce7 !important;
+        color: #166534 !important;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border: 1px solid #86efac !important;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .badge-pill-status-review {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border: 1px solid #fcd34d !important;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .badge-pill-status-attention {
+        background: #fee2e2 !important;
+        color: #991b1b !important;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border: 1px solid #fca5a5 !important;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    .badge-pill-status-leakage {
+        background: #f3e8ff !important;
+        color: #6b21a8 !important;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border: 1px solid #d8b4fe !important;
+        display: inline-block;
+        white-space: nowrap;
+    }
+
+    /* Drilldown Sub-tabs */
+    .audit-drill-tabs {
+        display: flex;
+        gap: 0.4rem;
+        border-bottom: 2px solid #e2e8f0;
+        margin-bottom: 0.85rem;
+        flex-wrap: wrap;
+    }
+    .audit-drill-tab {
+        padding: 0.5rem 1rem;
+        border: none;
+        background: transparent;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition: all 0.15s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .audit-drill-tab:hover {
+        color: #1e293b;
+    }
+    .audit-drill-tab.active {
+        color: #1e40af;
+        border-bottom-color: #2563eb;
+        font-weight: 800;
+        background: #f8fafc;
+        border-radius: 6px 6px 0 0;
+    }
+
+    .audit-drill-panel {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 480px;
+        margin-bottom: 1.5rem;
+    }
+    .drill-print-header {
+        padding: 0.65rem 0.85rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        margin-bottom: 0.65rem;
+    }
+    .drill-tag {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        padding: 2px 7px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        display: inline-block;
+    }
+    .tag-missed { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .tag-leakage { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .tag-unenrolled { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .tag-matched { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .tag-master { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .drill-badge-count {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+    .count-missed { background: #fee2e2; color: #991b1b; }
+    .count-leakage { background: #f3e8ff; color: #6b21a8; }
+    .count-unenrolled { background: #fef3c7; color: #92400e; }
+    .count-matched { background: #dcfce7; color: #15803d; }
+    .count-master { background: #dbeafe; color: #1e40af; }
+
+    /* ============================================================== */
+    /* EXECUTIVE PRINT & PDF STYLES                                   */
+    /* ============================================================== */
+    @media print {
+        @page {
+            size: A4 portrait;
+            margin: 10mm 8mm 10mm 8mm;
+        }
+
+        /* 1. Global Reset of ALL Ancestor Containers to Enable Natural Multi-Page Pagination */
+        html, body,
+        .app-app,
+        .app-main,
+        .main-content,
+        .page-body,
+        form,
+        #comparison-form,
+        .app-att-layout,
+        .app-att-main,
+        #panels-viewport,
+        .app-panels-viewport,
+        .audit-report-container,
+        #report-view-panel,
+        .audit-drill-panel,
+        .audit-table-wrap,
+        .audit-card {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
+            overflow-x: visible !important;
+            overflow-y: visible !important;
+            float: none !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        html, body {
+            background: #ffffff !important;
+            color: #0f172a !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-size: 8pt !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        *, *::before, *::after {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+        }
+
+        /* 2. Global Reset: Remove all UI Chrome, Navbars & Sidebars */
+        .app-sidebar, #appSidebar, .app-sidebar-toggle, .topbar,
+        .app-cmdk-overlay, .theme-toggle, #theme-btn, .btn-no-print,
+        .app-att-sidebar, .app-view-nav, #grid-view-panel,
+        .audit-drill-tabs, .btn-primary, .app-btn {
+            display: none !important;
+        }
+
+        /* 3. Executive Header Banner */
+        .audit-header-banner {
+            display: block !important;
+            background: #1e3a8a !important;
+            color: #ffffff !important;
+            border-radius: 4px !important;
+            padding: 0.65rem 0.9rem !important;
+            margin-bottom: 0.5rem !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .audit-header-banner h2 {
+            color: #ffffff !important;
+            font-size: 1.15rem !important;
+        }
+        .print-meta-bar {
+            display: block !important;
+        }
+
+        /* 4. Executive KPI Metric Grid (4x2 Compact Cards) */
+        .audit-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 5px !important;
+            margin-bottom: 0.5rem !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        .audit-kpi-item {
+            padding: 4px 6px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            background: #f8fafc !important;
+            box-shadow: none !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .audit-kpi-item .num {
+            font-size: 1.1rem !important;
+            font-weight: 800 !important;
+            line-height: 1.1 !important;
+        }
+        .audit-kpi-item .lbl {
+            font-size: 0.62rem !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+        }
+        .audit-kpi-item .sub {
+            font-size: 0.58rem !important;
+            color: #64748b !important;
+        }
+
+        /* 5. Visual Analytics & Charts */
+        .audit-charts-container {
+            display: grid !important;
+            grid-template-columns: 1.25fr 1fr 0.85fr !important;
+            gap: 6px !important;
+            margin-top: 0.35rem !important;
+            margin-bottom: 0.85rem !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        .audit-chart-card {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            padding: 6px !important;
+            background: #ffffff !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        .audit-chart-canvas-wrap {
+            position: relative !important;
+            height: 165px !important;
+            min-height: 165px !important;
+            max-height: 165px !important;
+            overflow: hidden !important;
+        }
+        .audit-chart-canvas-wrap canvas {
+            height: 165px !important;
+            max-height: 165px !important;
+            width: 100% !important;
+            display: block !important;
+            box-sizing: border-box !important;
+        }
+        .audit-chart-header {
+            margin-bottom: 0.25rem !important;
+            padding-bottom: 0.2rem !important;
+        }
+        .audit-chart-title {
+            font-size: 0.72rem !important;
+            font-weight: 700 !important;
+        }
+
+        /* 6. Matrix Table Card: Cleanly separated below charts */
+        .audit-matrix-card {
+            display: block !important;
+            margin-top: 0.85rem !important;
+            margin-bottom: 1rem !important;
+            clear: both !important;
+            position: relative !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+        }
+
+        /* 7. Audit Report Cards & Section Wrappers */
+        .audit-card {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            padding: 0.5rem !important;
+            margin-bottom: 0.85rem !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+        }
+        .audit-table-title-row {
+            margin-bottom: 0.4rem !important;
+        }
+        .audit-table-title {
+            font-size: 0.85rem !important;
+            font-weight: 800 !important;
+        }
+
+        /* 8. All Tables: Clear Full-Width Layout, Repeating Headers & No Row Splits */
+        .audit-matrix-tbl {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            font-size: 7.2pt !important;
+            table-layout: auto !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+        }
+        .audit-matrix-tbl thead {
+            display: table-header-group !important;
+        }
+        .audit-matrix-tbl tfoot {
+            display: table-footer-group !important;
+        }
+        .audit-matrix-tbl tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        .audit-matrix-tbl th {
+            font-weight: 800 !important;
+            padding: 4px 5px !important;
+            border: 1px solid #cbd5e1 !important;
+            text-align: center !important;
+            font-size: 7.2pt !important;
+            vertical-align: middle !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .audit-matrix-tbl td {
+            padding: 3.5px 5px !important;
+            border: 1px solid #cbd5e1 !important;
+            font-size: 7.2pt !important;
+            vertical-align: middle !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Explicit Header Grouping Colors for Print */
+        .matrix-super-header th.col-grp-contractor { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+        .matrix-super-header th.col-grp-legacy { background: #eef2ff !important; color: #3730a3 !important; border: 1px solid #cbd5e1 !important; }
+        .matrix-super-header th.col-grp-ai { background: #ecfdf5 !important; color: #065f46 !important; border: 1px solid #a7f3d0 !important; }
+        .matrix-super-header th.col-grp-reconcile { background: #f0fdf4 !important; color: #166534 !important; border: 1px solid #cbd5e1 !important; }
+        .matrix-super-header th.col-grp-audit { background: #fffbeb !important; color: #92400e !important; border: 1px solid #cbd5e1 !important; }
+        .matrix-super-header th.col-grp-status { background: #f1f5f9 !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+
+        /* Explicit Sub-Header Colors for Print */
+        .matrix-sub-header th { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+        .matrix-sub-header th.col-sub-ai-total { background: #ecfdf5 !important; color: #065f46 !important; font-weight: 800 !important; }
+        .matrix-sub-header th.col-sub-ai-enrolled { background: #f0fdf4 !important; color: #047857 !important; }
+        .matrix-sub-header th.col-sub-ai-unenrolled { background: #fffbeb !important; color: #b45309 !important; }
+        .matrix-sub-header th.col-sub-matched { background: #f0fdf4 !important; color: #166534 !important; font-weight: 800 !important; }
+        .matrix-sub-header th.col-sub-accuracy { background: #f0fdf4 !important; color: #166534 !important; font-weight: 800 !important; }
+        .matrix-sub-header th.col-sub-missed { background: #fff1f2 !important; color: #991b1b !important; }
+        .matrix-sub-header th.col-sub-leakage { background: #faf5ff !important; color: #6b21a8 !important; }
+
+        /* Explicit Table Body Column Tints for Print */
+        .audit-matrix-tbl td.cell-contractor-name a { color: #1e40af !important; text-decoration: none !important; font-weight: 700 !important; }
+        .audit-matrix-tbl td.cell-ai-total { background: #ecfdf5 !important; color: #065f46 !important; font-weight: 800 !important; }
+        .audit-matrix-tbl td.cell-ai-enrolled { background: #f0fdf4 !important; color: #047857 !important; font-weight: 700 !important; }
+        .audit-matrix-tbl td.cell-ai-unenrolled { background: #fffbeb !important; }
+        .audit-matrix-tbl td.cell-ai-matched { background: #f0fdf4 !important; color: #15803d !important; font-weight: 800 !important; }
+        .audit-matrix-tbl td.cell-ai-accuracy { background: #f0fdf4 !important; font-weight: 800 !important; }
+
+        /* Badge Pills for Print */
+        .badge-pill-acc-high {
+            display: inline-block !important;
+            background: #dcfce7 !important;
+            color: #166534 !important;
+            padding: 2px 7px !important;
+            border-radius: 4px !important;
+            border: 1px solid #86efac !important;
+            font-weight: 800 !important;
+            font-size: 7.2pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .badge-pill-acc-mid {
+            display: inline-block !important;
+            background: #fef3c7 !important;
+            color: #92400e !important;
+            padding: 2px 7px !important;
+            border-radius: 4px !important;
+            border: 1px solid #fcd34d !important;
+            font-weight: 800 !important;
+            font-size: 7.2pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .badge-pill-acc-low {
+            display: inline-block !important;
+            background: #fee2e2 !important;
+            color: #991b1b !important;
+            padding: 2px 7px !important;
+            border-radius: 4px !important;
+            border: 1px solid #fca5a5 !important;
+            font-weight: 800 !important;
+            font-size: 7.2pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .badge-pill-status-optimal {
+            display: inline-block !important;
+            background: #dcfce7 !important;
+            color: #166534 !important;
+            padding: 2px 6px !important;
+            border-radius: 4px !important;
+            border: 1px solid #86efac !important;
+            font-weight: 700 !important;
+            font-size: 6.8pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .badge-pill-status-review {
+            display: inline-block !important;
+            background: #fef3c7 !important;
+            color: #92400e !important;
+            padding: 2px 6px !important;
+            border-radius: 4px !important;
+            border: 1px solid #fcd34d !important;
+            font-weight: 700 !important;
+            font-size: 6.8pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .badge-pill-status-attention {
+            display: inline-block !important;
+            background: #fee2e2 !important;
+            color: #991b1b !important;
+            padding: 2px 6px !important;
+            border-radius: 4px !important;
+            border: 1px solid #fca5a5 !important;
+            font-weight: 700 !important;
+            font-size: 6.8pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .badge-pill-status-leakage {
+            display: inline-block !important;
+            background: #f3e8ff !important;
+            color: #6b21a8 !important;
+            padding: 2px 6px !important;
+            border-radius: 4px !important;
+            border: 1px solid #d8b4fe !important;
+            font-weight: 700 !important;
+            font-size: 6.8pt !important;
+            white-space: nowrap !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .audit-matrix-tbl tr.totals-row td {
+            background: #e2e8f0 !important;
+            font-weight: 800 !important;
+            border-top: 2px solid #334155 !important;
+            border-bottom: 2px solid #334155 !important;
+            color: #0f172a !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .audit-matrix-tbl tr.totals-row td.cell-ai-total { background: #d1fae5 !important; color: #065f46 !important; font-weight: 800 !important; }
+        .audit-matrix-tbl tr.totals-row td.cell-ai-enrolled { background: #dcfce7 !important; color: #047857 !important; font-weight: 700 !important; }
+        .audit-matrix-tbl tr.totals-row td.cell-ai-unenrolled { background: #fef3c7 !important; color: #b45309 !important; }
+        .audit-matrix-tbl tr.totals-row td.cell-ai-matched { background: #dcfce7 !important; color: #15803d !important; }
+        .audit-matrix-tbl tr.totals-row td.cell-ai-accuracy { background: #dcfce7 !important; color: #166534 !important; }
+
+        /* 9. ALL 5 Detailed Drilldown & Master Panels: Fully Uncollapsed for Multi-Page Print */
+        .audit-drill-panel,
+        #drill-panel-matched,
+        #drill-panel-missed,
+        #drill-panel-leakage,
+        #drill-panel-unenrolled,
+        #drill-panel-master {
+            display: block !important;
+            width: 100% !important;
+            max-height: none !important;
+            height: auto !important;
+            overflow: visible !important;
+            margin-top: 1rem !important;
+            margin-bottom: 1.25rem !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+        }
+
+        .drill-print-header {
+            display: block !important;
+            background: #f8fafc !important;
+            border: 1px solid #94a3b8 !important;
+            border-left: 4px solid #1e40af !important;
+            padding: 5px 8px !important;
+            margin-bottom: 5px !important;
+            page-break-before: auto !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .drill-print-header h3 {
+            font-size: 0.85rem !important;
+        }
+
+        .audit-table-wrap,
+        div[style*="overflow"] {
+            overflow: visible !important;
+            max-height: none !important;
+            height: auto !important;
+        }
+    }
+
+    /* Print Helper Class for Body during active print session */
+    body.is-printing-report,
+    body.is-printing-report .app-app,
+    body.is-printing-report .app-main,
+    body.is-printing-report .main-content,
+    body.is-printing-report .page-body,
+    body.is-printing-report form,
+    body.is-printing-report #comparison-form,
+    body.is-printing-report .app-att-layout,
+    body.is-printing-report .app-att-main,
+    body.is-printing-report #panels-viewport,
+    body.is-printing-report .app-panels-viewport,
+    body.is-printing-report .audit-report-container,
+    body.is-printing-report #report-view-panel,
+    body.is-printing-report .audit-drill-panel,
+    body.is-printing-report .audit-card {
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+    }
+    
+    /* View Navigator Bar */
+    .app-view-nav {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.35rem !important;
+        background: #f1f5f9;
+        padding: 0.35rem 0.5rem;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        flex-shrink: 0 !important;
+    }
+
+    .app-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.85rem;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #475569;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .app-tab-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .app-tab-btn.active {
+        background: #ffffff !important;
+        color: #1e3a8a !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
+    }
+
+    /* Panels Viewport and Dual Screen Layout */
+    .app-panels-viewport {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        overflow: hidden;
+        gap: 0.65rem;
+        height: 100%;
+    }
+
+    /* Screen 1 Only Mode */
+    .app-panels-viewport.mode-grid #grid-view-panel {
+        display: flex !important;
+        flex: 1 !important;
+        min-width: 0 !important;
+        height: 100% !important;
+    }
+    .app-panels-viewport.mode-grid #report-view-panel {
+        display: none !important;
+    }
+
+    /* Screen 2 Only Mode */
+    .app-panels-viewport.mode-report #grid-view-panel {
+        display: none !important;
+    }
+    .app-panels-viewport.mode-report #report-view-panel {
+        display: flex !important;
+        flex: 1 !important;
+        min-width: 0 !important;
+        height: 100% !important;
+    }
+
+    /* Side-by-Side Dual Screen View Mode */
+    .app-panels-viewport.mode-split {
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+    }
+    .app-panels-viewport.mode-split #grid-view-panel {
+        display: flex !important;
+        flex: 1 1 50% !important;
+        min-width: 580px !important;
+        height: 100% !important;
+        border-right: 2px solid #cbd5e1;
+        padding-right: 0.4rem;
+    }
+    .app-panels-viewport.mode-split #report-view-panel {
+        display: flex !important;
+        flex: 1 1 50% !important;
+        min-width: 580px !important;
+        height: 100% !important;
+        padding-left: 0.2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="GET" action="{% url 'ai_vs_legacy' %}" id="comparison-form">
+    <div class="app-att-layout">
+        <!-- Left Side: Executive Audit & Reconciliation Report Panel -->
+        <div class="app-att-main">
+            <!-- EXECUTIVE AUDIT & RECONCILIATION REPORT VIEW -->
+            
+            <!-- Navigation View Switcher Tabs: Screen 1, Screen 2 & Side-by-Side -->
+            <div class="app-view-nav btn-no-print" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #e2e8f0; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 0.35rem; flex-shrink: 0;">
+                <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                    <button type="button" class="app-tab-btn active" id="tab-btn-grid" onclick="switchView('grid')" title="Screen 1: Detailed Attendance Grid">
+                        <span style="font-size: 1.05rem;">📋</span> <span><strong>Screen 1:</strong> Attendance Grid</span>
+                        <span style="background: #e0e7ff; color: #3730a3; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 800; margin-left: 0.25rem;">{{ results|length }}</span>
+                    </button>
+                    <button type="button" class="app-tab-btn" id="tab-btn-report" onclick="switchView('report')" title="Screen 2: Executive Plant Audit & Reconciliation Report">
+                        <span style="font-size: 1.05rem;">📊</span> <span><strong>Screen 2:</strong> Reconciliation Audit Report</span>
+                        <span class="audit-badge-pill" style="margin-left: 0.25rem;">{{ audit_totals.accuracy }}% AI Match</span>
+                    </button>
+                    <button type="button" class="app-tab-btn" id="tab-btn-split" onclick="switchView('split')" title="View Screen 1 & Screen 2 Side-by-Side (Dual Screen)">
+                        <span style="font-size: 1.05rem;">◫</span> <span><strong>Side-by-Side</strong> Dual Screen</span>
+                    </button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.76rem;">
+                    <span id="view-mode-indicator" style="background: #ffffff; border: 1px solid #cbd5e1; padding: 0.2rem 0.65rem; border-radius: 6px; font-weight: 700; color: #1e3a8a; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                        Screen 1: Attendance Grid
+                    </span>
+                </div>
+            </div>
+
+            <!-- Viewport Container for Screen 1 & Screen 2 -->
+            <div id="panels-viewport" class="app-panels-viewport mode-grid">
+
+<div id="grid-view-panel">
+                <div class="app-att-panel app-att-header">
+                    <h2>⚖️ AI vs Legacy Attendance Reconciliation</h2>
+                    
+                    <!-- KPI Summary Cards (Clickable Quick Filters) -->
+                    <div class="app-kpi-bar">
+                        <div class="app-kpi-card kpi-total" onclick="setScopeAndSubmit('ALL')" style="cursor:pointer;" title="Show all evaluated workers for selected contractor/filters">
+                            <span class="num">{{ kpi_total|default:0 }}</span>
+                            <span class="lbl">Total Evaluated</span>
+                        </div>
+                        <div class="app-kpi-card kpi-match" onclick="setScopeAndSubmit('MATCH')" style="cursor:pointer;" title="Filter: Present in BOTH AI Camera & Legacy Biometric">
+                            <span class="num">{{ kpi_match|default:0 }}</span>
+                            <span class="lbl">✅ Both Matched</span>
+                        </div>
+                        <div class="app-kpi-card kpi-ai-both" onclick="setScopeAndSubmit('AI_BOTH_IN_OUT')" style="cursor:pointer;" title="Filter: AI Captured Both IN & OUT">
+                            <span class="num">{{ kpi_ai_both_in_out|default:0 }}</span>
+                            <span class="lbl">🟢 AI IN & OUT</span>
+                        </div>
+                        <div class="app-kpi-card kpi-ai-out-missed" onclick="setScopeAndSubmit('AI_OUT_MISSED')" style="cursor:pointer;" title="Filter: AI OUT Missed (Single Punch IN)">
+                            <span class="num">{{ kpi_ai_out_missed|default:0 }}</span>
+                            <span class="lbl">⚠️ AI OUT Missed</span>
+                        </div>
+                        <div class="app-kpi-card kpi-ai" onclick="setScopeAndSubmit('AI_SEEN')" style="cursor:pointer;" title="Filter: All workers recognized by AI Camera">
+                            <span class="num">{{ kpi_ai_detected|default:0 }}</span>
+                            <span class="lbl">📹 AI Camera Seen</span>
+                        </div>
+                        <div class="app-kpi-card kpi-leg" onclick="setScopeAndSubmit('LEGACY_PUNCHED')" style="cursor:pointer;" title="Filter: All workers with Legacy Card/Biometric punch">
+                            <span class="num">{{ kpi_legacy_punched|default:0 }}</span>
+                            <span class="lbl">💳 Legacy Punched</span>
+                        </div>
+                        <div class="app-kpi-card kpi-disc" onclick="setScopeAndSubmit('DISCREPANCY')" style="cursor:pointer;" title="Filter: All discrepancies (AI-only + Legacy-only)">
+                            <span class="num">{{ kpi_discrepancy|default:0 }}</span>
+                            <span class="lbl">⚠️ Discrepancies</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Dropdown Filters (Identical to Attendance Mgmt) -->
+                    <div class="app-filter-grid">
+                        <div class="app-filter-group">
+                            <label>Work Order</label>
+                            <select name="work_order">
+                                <option value="">--ALL--</option>
+                                {% for w in work_orders %}
+                                <option value="{{ w.code }}" {% if work_order_filter == w.code %}selected{% endif %}>{{ w.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Department</label>
+                            <select name="department">
+                                <option value="">--ALL--</option>
+                                {% for d in departments %}
+                                <option value="{{ d.code }}" {% if department_filter == d.code %}selected{% endif %}>{{ d.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Section</label>
+                            <select name="section">
+                                <option value="">--ALL--</option>
+                                {% for s in sections %}
+                                <option value="{{ s.code }}" {% if section_filter == s.code %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Contractor</label>
+                            <select name="contractor" id="gridContractorSelect">
+                                <option value="">--ALL--</option>
+                                {% for c in contractors %}
+                                <option value="{{ c.code }}" {% if contractor_filter == c.code %}selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Division</label>
+                            <select name="division">
+                                <option value="">--ALL--</option>
+                                {% for div in divisions %}
+                                <option value="{{ div.code }}" {% if division_filter == div.code %}selected{% endif %}>{{ div.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group">
+                            <label>Shift</label>
+                            <select name="shift">
+                                <option value="">--ALL--</option>
+                                {% for s in shift_options %}
+                                <option value="{{ s.code }}" {% if shift_filter == s.code|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="app-filter-group" style="grid-column: span 2;">
+                            <label>Name / ID Card / Employee Code</label>
+                            <input type="text" name="name_id" value="{{ name_id_filter }}" placeholder="Search worker name or code...">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Table Container -->
+                <div class="app-att-panel app-table-container">
+                    <table class="app-table">
+                        <thead>
+                            <tr class="super-header">
+                                <th colspan="5" style="background:#f1f5f9; text-align:center; color:#334155;">Employee Information</th>
+                                <th colspan="4" style="background:#e0e7ff; text-align:center; color:#3730a3;">Legacy Biometric / Card Machine</th>
+                                <th colspan="4" style="background:#dcfce7; text-align:center; color:#166534;">AI Face Recognition System</th>
+                                <th colspan="2" style="background:#fef3c7; text-align:center; color:#92400e;">Comparison</th>
+                            </tr>
+                            <tr class="sub-header">
+                                <th>#</th>
+                                <th>Workman Name</th>
+                                <th>ID Card</th>
+                                <th>Contractor</th>
+                                <th>Shift</th>
+                                
+                                <!-- Legacy Columns -->
+                                <th style="background:#eef2ff;">Legacy IN</th>
+                                <th style="background:#eef2ff;">Legacy OUT</th>
+                                <th style="background:#eef2ff;">Hrs</th>
+                                <th style="background:#eef2ff;">Status</th>
+                                
+                                <!-- AI Columns -->
+                                <th style="background:#f0fdf4;">AI IN</th>
+                                <th style="background:#f0fdf4;">AI OUT</th>
+                                <th style="background:#f0fdf4;">Hrs</th>
+                                <th style="background:#f0fdf4;">Status</th>
+                                
+                                <!-- Reconciliation -->
+                                <th style="background:#fffbeb;">Audit Result</th>
+                                <th style="background:#fffbeb;">IN Diff (Mins)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in results %}
+                            <tr>
+                                <td style="text-align:center; color:#64748b;">{{ forloop.counter }}</td>
+                                <td style="font-weight:600;">{{ r.workman }}</td>
+                                <td style="text-align:center; font-family:monospace; font-weight:600;">{{ r.id_card }}</td>
+                                <td>{{ r.contractor }}</td>
+                                <td>{{ r.shift }}</td>
+                                
+                                <!-- Legacy Data -->
+                                <td class="col-leg" style="text-align:center; font-family:monospace;">{{ r.legacy_in|default:"—" }}</td>
+                                <td class="col-leg" style="text-align:center; font-family:monospace;">{{ r.legacy_out|default:"—" }}</td>
+                                <td class="col-leg" style="text-align:center; font-weight:600;">{{ r.legacy_hours }}</td>
+                                <td class="col-leg" style="text-align:center;">
+                                    {% if r.legacy_status == 'P' or r.legacy_status == 'Present' %}
+                                        <span style="color:#166534; font-weight:700;">Present</span>
+                                    {% elif r.legacy_status == 'A' or r.legacy_status == 'Absent' %}
+                                        <span style="color:#991b1b; font-weight:600;">Absent</span>
+                                    {% elif r.legacy_status == 'HD' or r.legacy_status == 'Half Day' %}
+                                        <span style="color:#b45309; font-weight:600;">Half Day</span>
+                                    {% elif r.legacy_status == 'SP' or r.legacy_status == 'Single Punch' %}
+                                        <span style="color:#d97706; font-weight:600;">Single Punch</span>
+                                    {% else %}
+                                        <span>{{ r.legacy_status|default:"—" }}</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- AI Data -->
+                                <td class="col-ai" style="text-align:center; font-family:monospace;">{{ r.ai_in|default:"—" }}</td>
+                                <td class="col-ai" style="text-align:center; font-family:monospace;">{{ r.ai_out|default:"—" }}</td>
+                                <td class="col-ai" style="text-align:center; font-weight:600;">{{ r.ai_hours }}</td>
+                                <td class="col-ai" style="text-align:center;">
+                                    {% if r.is_enrolled == False or r.ai_status == 'Not Enrolled' %}
+                                        <span style="color:#64748b; font-weight:600; font-size:0.75rem; font-style:italic;">Not Enrolled</span>
+                                    {% elif r.ai_status == 'P [Present]' or r.ai_status == 'Present' %}
+                                        <span style="color:#166534; font-weight:700;">Present</span>
+                                    {% elif r.ai_status == 'SP [Single Punch]' or r.ai_status == 'Single Punch' %}
+                                        <span style="color:#d97706; font-weight:600;">Single Punch</span>
+                                    {% else %}
+                                        <span style="color:#991b1b; font-weight:600;">Absent</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Reconciliation Badge -->
+                                <td class="col-rec" style="text-align:center;">
+                                    {% if r.comp_status == 'MATCH' %}
+                                        <span class="badge-match">✅ Both Present</span>
+                                    {% elif r.is_enrolled == False %}
+                                        <span class="badge-leg-only" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" title="Worker swiped in legacy biometric/card machine, but is not yet enrolled in AI face recognition">🟠 Legacy (Un-enrolled)</span>
+                                    {% elif r.comp_status == 'AI_ONLY' %}
+                                        <span class="badge-ai-only">🟢 AI Only</span>
+                                    {% elif r.comp_status == 'LEGACY_ONLY' %}
+                                        <span class="badge-leg-only">🟠 Legacy Only</span>
+                                    {% else %}
+                                        <span class="badge-absent">⚪ Both Absent</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Time Difference -->
+                                <td class="col-rec" style="text-align:center; font-family:monospace;">
+                                    {% if r.in_diff_str == '0m' %}
+                                        <span class="diff-zero">0m (Exact)</span>
+                                    {% elif r.in_diff_min > 0 %}
+                                        <span class="diff-pos">+{{ r.in_diff_str }}</span>
+                                    {% elif r.in_diff_min < 0 %}
+                                        <span class="diff-neg">{{ r.in_diff_str }}</span>
+                                    {% else %}
+                                        <span style="color:#94a3b8;">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="15" style="text-align: center; padding: 3rem; color: #64748b;">
+                                    🔍 No matching records found. Adjust filters and click 'Apply'.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0.25rem 0;">
+                    <div style="font-size: 0.82rem; color: #1e3a8a; font-weight: 700;">Showing Total : {{ results|length }} records</div>
+                    <div style="font-size: 0.75rem; color: #64748b;">AI vs Legacy Cross-Database Reconciliation Engine · Enterprise Enterprise</div>
+                </div>
+            </div>
+
+<div id="report-view-panel" class="audit-report-container">
+                <!-- Executive Banner -->
+                <div class="audit-header-banner">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
+                            <span style="font-size: 1.4rem;">📊</span>
+                            <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0; color: #ffffff;">AI vs Legacy Biometric Attendance Reconciliation Report</h2>
+                            <span style="background: rgba(255,255,255,0.2); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Executive Plant Audit</span>
+                        </div>
+                        <div style="font-size: 0.82rem; opacity: 0.95; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                            <span>📅 Date: <strong>{{ from_date }}</strong>{% if from_date != to_date %} to <strong>{{ to_date }}</strong>{% endif %}</span>
+                            <span>🏭 Scope: <strong>{{ audit_totals.total_card_swipes }} Total Card Swipes ({{ audit_totals.total_legacy }} Workmen) · {{ audit_totals.enrolled }} Enrolled Workers</strong></span>
+                            <span>🎯 Overall Accuracy: <strong style="color: #86efac;">{{ audit_totals.accuracy }}%</strong></span>
+                        </div>
+                        <!-- Print Metadata Bar (Shown Only During Print/PDF) -->
+                        <div class="print-meta-bar" style="display: none; margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.25);">
+                            <div style="font-size: 0.75rem; color: #f1f5f9; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                                <span>Contractor Scope: <strong id="printSelectedContractor" style="color: #ffffff;">ALL CONTRACTORS (Full Plant Reconciliation)</strong></span>
+                                <span>Report Generated: <strong id="printReportTimestamp" style="color: #ffffff;"></strong> · Confidential Plant Audit Document</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;" class="btn-no-print">
+                        <!-- Contractor Quick Filter within Report -->
+                        <div style="display: flex; align-items: center; gap: 0.35rem; background: rgba(255,255,255,0.15); padding: 0.3rem 0.6rem; border-radius: 6px;">
+                            <label style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Contractor:</label>
+                            <select id="reportContractorSelect" onchange="filterReportContractor(this.value)" style="background: #ffffff; color: #0f172a; border: none; border-radius: 4px; padding: 0.35rem 0.6rem; font-size: 0.78rem; font-weight: 600;">
+                                <option value="ALL">-- ALL CONTRACTORS ({{ audit_matrix_list|length }}) --</option>
+                                {% for b in audit_matrix_list %}
+                                <option value="{{ b.name }}">{{ b.name }} ({{ b.total_legacy }} Swipes · {{ b.accuracy }}% AI)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <button type="button" class="app-btn" onclick="printReconciliationReport()" style="margin: 0; padding: 0.45rem 0.85rem; font-size: 0.8rem; background: #ffffff; color: #1e3a8a; border: none; font-weight: 700; width: auto;" title="Print Report or Save as PDF">
+                            <span>🖨️</span> Print Full Report / PDF
+                        </button>
+                        <button type="button" class="app-btn" onclick="submitExportAudit()" style="margin: 0; padding: 0.45rem 0.85rem; font-size: 0.8rem; background: #10b981; color: #ffffff; border: none; font-weight: 700; width: auto;" title="Download Multi-Sheet Excel Report">
+                            <span>📥</span> Export Audit Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Enrollment Baseline Status Banner -->
+                {% if enrollment_mode == 'INCLUDE_TODAY' %}
+                <div style="background: #fefce8; border: 1px solid #fef08a; border-radius: 8px; padding: 0.5rem 0.85rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="font-size: 1.1rem;">👥</span>
+                        <span><strong>Post-Enrollment View Active:</strong> Includes all mid-day enrollments added today ({{ audit_totals.accuracy }}% Accuracy).</span>
+                    </div>
+                    <button type="submit" name="enrollment_mode" value="SHIFT_START" style="background: #1e3a8a; color: #ffffff; border: none; padding: 4px 10px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; cursor: pointer;">Switch to Shift-Start Baseline</button>
+                </div>
+                {% else %}
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.5rem 0.85rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="font-size: 1.1rem;">🛡️</span>
+                        <span><strong>Shift-Start Baseline Active:</strong> Showing attendance for workers enrolled <em>prior to shift</em> ({{ audit_totals.accuracy }}% Accuracy). 
+                        {% if audit_totals.newly_enrolled_today > 0 %}
+                            <strong style="color: #b45309;">{{ audit_totals.newly_enrolled_today }} workers</strong> were enrolled mid-shift today (will take effect tomorrow).
+                        {% endif %}
+                        </span>
+                    </div>
+                    {% if audit_totals.newly_enrolled_today > 0 %}
+                    <button type="submit" name="enrollment_mode" value="INCLUDE_TODAY" style="background: #2563eb; color: #ffffff; border: none; padding: 4px 10px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; cursor: pointer;">View Post-Enrollment (Includes Today's)</button>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Executive KPI Metric Cards (Grid of 8) -->
+                <div class="audit-kpi-grid">
+                    <div class="audit-kpi-item audit-kpi-leg">
+                        <span class="num">{{ audit_totals.total_card_swipes }}</span>
+                        <span class="lbl">Legacy Punched</span>
+                        <span class="sub">{{ audit_totals.total_card_swipes }} Swipes · {{ audit_totals.total_legacy }} Workmen</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-enr">
+                        <span class="num">{{ audit_totals.enrolled }}</span>
+                        <span class="lbl">AI Enrolled</span>
+                        <span class="sub">Face Profiles in AI DB</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-match">
+                        <span class="num">{{ audit_totals.matched }}</span>
+                        <span class="lbl">AI Matched</span>
+                        <span class="sub">Recognized by CCTV</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-acc">
+                        <span class="num">{{ audit_totals.accuracy }}%</span>
+                        <span class="lbl">Recognition Accuracy</span>
+                        <span class="sub">Matched / Enrolled</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-both">
+                        <span class="num">{{ audit_totals.both_in_out }}</span>
+                        <span class="lbl">Both IN & OUT</span>
+                        <span class="sub">Bidirectional Capture</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-out">
+                        <span class="num">{{ audit_totals.out_missed }}</span>
+                        <span class="lbl">In-Plant / OUT Missed</span>
+                        <span class="sub">Active Shift / Exit Unseen</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-miss">
+                        <span class="num">{{ audit_totals.card_missed }}</span>
+                        <span class="lbl">Turnstile Misses</span>
+                        <span class="sub">Card Swiped, AI Missed</span>
+                    </div>
+                    <div class="audit-kpi-item audit-kpi-leak">
+                        <span class="num">{{ audit_totals.ai_only }}</span>
+                        <span class="lbl">Attendance Leakage</span>
+                        <span class="sub">AI Sighted, Zero Card Swipe</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Visual Analytics & Charts -->
+                <div class="audit-charts-container">
+                    <div class="audit-chart-card">
+                        <div class="audit-chart-header">
+                            <span class="audit-chart-title"><span>📊</span> Contractor: Legacy Swipes vs AI Matched</span>
+                            <span style="font-size: 0.7rem; color: #64748b;">Top Volume</span>
+                        </div>
+                        <div class="audit-chart-canvas-wrap">
+                            <canvas id="contractorBarChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="audit-chart-card">
+                        <div class="audit-chart-header">
+                            <span class="audit-chart-title"><span>🎯</span> Face Recognition Accuracy %</span>
+                            <span style="font-size: 0.7rem; color: #64748b;">Target: ≥80% Optimal</span>
+                        </div>
+                        <div class="audit-chart-canvas-wrap">
+                            <canvas id="accuracyBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="audit-chart-card">
+                        <div class="audit-chart-header">
+                            <span class="audit-chart-title"><span>🍩</span> Punch Verification Breakdown</span>
+                            <span style="font-size: 0.7rem; color: #64748b;">Plant Distribution</span>
+                        </div>
+                        <div class="audit-chart-canvas-wrap">
+                            <canvas id="distributionDonutChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contractor Reconciliation Matrix Table -->
+                <div class="audit-card audit-matrix-card">
+                    <div class="audit-table-title-row">
+                        <div class="audit-table-title">
+                            <span>📋</span> Contractor Performance & Reconciliation Matrix
+                            <span style="font-size: 0.72rem; font-weight: 600; color: #64748b; margin-left: 0.5rem;">({{ audit_matrix_list|length }} Contractors)</span>
+                        </div>
+                        <div style="font-size: 0.75rem; color: #64748b;">
+                            Click any contractor name to filter drill-down lists below
+                        </div>
+                    </div>
+
+                    <div class="audit-table-wrap" style="overflow-x: auto;">
+                        <table class="audit-matrix-tbl" id="matrixTable">
+                            <thead>
+                                <tr class="matrix-super-header">
+                                    <th colspan="2" class="col-grp-contractor" style="background: #f8fafc; border: 1px solid #cbd5e1; text-align: center; color: #334155; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Contractor</th>
+                                    <th colspan="3" class="col-grp-legacy" style="background: #eef2ff; border: 1px solid #cbd5e1; text-align: center; color: #3730a3; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Legacy Biometric</th>
+                                    <th colspan="3" class="col-grp-ai" style="background: #ecfdf5; border: 1px solid #a7f3d0; text-align: center; color: #065f46; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;">📹 AI Camera Captured</th>
+                                    <th colspan="2" class="col-grp-reconcile" style="background: #f0fdf4; border: 1px solid #cbd5e1; text-align: center; color: #166534; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Reconciliation</th>
+                                    <th colspan="4" class="col-grp-audit" style="background: #fffbeb; border: 1px solid #cbd5e1; text-align: center; color: #92400e; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Audit & Discrepancies</th>
+                                    <th class="col-grp-status" style="background: #f1f5f9; border: 1px solid #cbd5e1; text-align: center; color: #334155; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Status</th>
+                                </tr>
+                                <tr class="matrix-sub-header">
+                                    <th style="width: 35px;">#</th>
+                                    <th style="text-align: left;">Contractor Name</th>
+                                    <th>Legacy Punched</th>
+                                    <th>AI Enrolled</th>
+                                    <th>Un-enrolled</th>
+                                    <th class="col-sub-ai-total" style="background: #ecfdf5; color: #065f46; font-weight: 800;" title="Total workers captured by AI camera for this contractor">Total AI Entries</th>
+                                    <th class="col-sub-ai-enrolled" style="background: #f0fdf4; color: #047857;" title="Enrolled workers captured by AI camera">Enrolled Captured</th>
+                                    <th class="col-sub-ai-unenrolled" style="background: #fffbeb; color: #b45309;" title="Un-enrolled workers captured by AI camera">Un-enrolled Captured</th>
+                                    <th class="col-sub-matched" style="background: #f0fdf4; color: #166534; font-weight: 800;">AI Matched</th>
+                                    <th class="col-sub-accuracy" style="background: #f0fdf4; color: #166534; font-weight: 800;">AI Accuracy %</th>
+                                    <th>Both IN/OUT</th>
+                                    <th>In-Plant (OUT Pending)</th>
+                                    <th class="col-sub-missed" style="background: #fff1f2; color: #991b1b;">Card Missed</th>
+                                    <th class="col-sub-leakage" style="background: #faf5ff; color: #6b21a8;">Attendance Leakage</th>
+                                    <th>Compliance Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in audit_matrix_list %}
+                                <tr class="matrix-data-row" data-contractor="{{ b.name }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td class="cell-contractor-name" style="font-weight: 700; color: #1e293b;">
+                                        <a href="javascript:void(0)" onclick="filterReportContractor('{{ b.name }}')" style="color: #1e40af; text-decoration: none;" title="Filter drilldowns to {{ b.name }}">
+                                            {{ b.name }}
+                                        </a>
+                                    </td>
+                                    <td style="text-align: center; font-weight: 700;">{{ b.total_legacy }}</td>
+                                    <td style="text-align: center;">{{ b.enrolled }}</td>
+                                    <td style="text-align: center;">
+                                        {% if b.unenrolled > 0 %}
+                                            <span style="color: #b45309; font-weight: 700;">{{ b.unenrolled }}</span>
+                                        {% else %}
+                                            <span style="color: #94a3b8;">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <!-- AI Captured Entries -->
+                                    <td class="cell-ai-total" style="text-align: center; font-weight: 800; color: #065f46; background: #ecfdf5;">{{ b.ai_captured_total }}</td>
+                                    <td class="cell-ai-enrolled" style="text-align: center; font-weight: 700; color: #047857; background: #f0fdf4;">{{ b.ai_enrolled_captured }}</td>
+                                    <td class="cell-ai-unenrolled" style="text-align: center; background: #fffbeb;">
+                                        {% if b.ai_unenrolled_captured > 0 %}
+                                            <span style="color: #b45309; font-weight: 700;">{{ b.ai_unenrolled_captured }}</span>
+                                        {% else %}
+                                            <span style="color: #94a3b8;">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <!-- Reconciliation -->
+                                    <td class="cell-ai-matched" style="text-align: center; font-weight: 800; color: #15803d; background: #f0fdf4;">{{ b.matched }}</td>
+                                    <td class="cell-ai-accuracy" style="text-align: center; font-weight: 800; background: #f0fdf4;">
+                                        {% if b.accuracy >= 80 %}
+                                            <span class="badge-pill-acc-high" style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 4px; border: 1px solid #86efac; font-weight: 800;">{{ b.accuracy }}%</span>
+                                        {% elif b.accuracy >= 60 %}
+                                            <span class="badge-pill-acc-mid" style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; border: 1px solid #fcd34d; font-weight: 800;">{{ b.accuracy }}%</span>
+                                        {% else %}
+                                            <span class="badge-pill-acc-low" style="background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 4px; border: 1px solid #fca5a5; font-weight: 800;">{{ b.accuracy }}%</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">{{ b.both_in_out }}</td>
+                                    <td style="text-align: center;">
+                                        {% if b.out_missed > 0 %}
+                                            <span style="color: #b45309; font-weight: 700;">{{ b.out_missed }}</span>
+                                        {% else %}
+                                            <span style="color: #94a3b8;">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {% if b.card_missed > 0 %}
+                                            <span style="color: #dc2626; font-weight: 700;">{{ b.card_missed }}</span>
+                                        {% else %}
+                                            <span style="color: #94a3b8;">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {% if b.ai_only > 0 %}
+                                            <span style="color: #9333ea; font-weight: 700;">{{ b.ai_only }}</span>
+                                        {% else %}
+                                            <span style="color: #94a3b8;">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {% if b.total_legacy == 0 and b.ai_only > 0 %}
+                                            <span class="badge-pill-status-leakage" style="background: #f3e8ff; color: #6b21a8; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #d8b4fe;">🚨 Leakage (No Cards)</span>
+                                        {% elif b.accuracy >= 80 %}
+                                            <span class="badge-pill-status-optimal" style="background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #86efac;">✅ Optimal</span>
+                                        {% elif b.accuracy >= 60 %}
+                                            <span class="badge-pill-status-review" style="background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #fcd34d;">⚠️ Review</span>
+                                        {% else %}
+                                            <span class="badge-pill-status-attention" style="background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; border: 1px solid #fca5a5;">⚠️ Needs Attention</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="15" style="text-align: center; padding: 2rem; color: #64748b;">No contractor records found for current filter.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="totals-row">
+                                    <td style="text-align: center;">—</td>
+                                    <td style="font-weight: 800;">TOTAL / PLANT SUMMARY</td>
+                                    <td style="text-align: center;"><strong>{{ audit_totals.total_legacy }}</strong> <span style="font-size: 0.68rem; color: #64748b; font-weight: 600;" title="{{ audit_totals.total_card_swipes }} Total Turnstile Swipes across plant">({{ audit_totals.total_card_swipes }} Swipes)</span></td>
+                                    <td style="text-align: center; font-weight: 800;">{{ audit_totals.enrolled }}</td>
+                                    <td style="text-align: center; font-weight: 800;">{{ audit_totals.unenrolled }}</td>
+                                    <!-- AI Captured Totals -->
+                                    <td class="cell-ai-total" style="text-align: center; color: #065f46; font-weight: 800; background: #ecfdf5;">{{ audit_totals.ai_captured_total }}</td>
+                                    <td class="cell-ai-enrolled" style="text-align: center; color: #047857; font-weight: 700; background: #f0fdf4;">{{ audit_totals.ai_enrolled_captured }}</td>
+                                    <td class="cell-ai-unenrolled" style="text-align: center; color: #b45309; background: #fffbeb;">{{ audit_totals.ai_unenrolled_captured }}</td>
+                                    <!-- Reconciliation Totals -->
+                                    <td class="cell-ai-matched" style="text-align: center; color: #15803d; font-weight: 800; background: #f0fdf4;">{{ audit_totals.matched }}</td>
+                                    <td class="cell-ai-accuracy" style="text-align: center; background: #f0fdf4;">
+                                        <span class="badge-pill-acc-high" style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 4px; border: 1px solid #86efac; font-weight: 800;">{{ audit_totals.accuracy }}%</span>
+                                    </td>
+                                    <td style="text-align: center; font-weight: 800;">{{ audit_totals.both_in_out }}</td>
+                                    <td style="text-align: center; color: #b45309; font-weight: 800;">{{ audit_totals.out_missed }}</td>
+                                    <td style="text-align: center; color: #dc2626; font-weight: 800;">{{ audit_totals.card_missed }}</td>
+                                    <td style="text-align: center; color: #9333ea; font-weight: 800;">{{ audit_totals.ai_only }}</td>
+                                    <td style="text-align: center; font-weight: 800;">Overall Compliance</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Detailed Drill-Down Explorer (Misses, Leakage, Unenrolled) -->
+                <div class="audit-card">
+                    <div class="audit-drill-tabs">
+                        <button type="button" class="audit-drill-tab" id="drill-tab-matched" onclick="switchDrillTab('matched')">
+                            <span>🎯</span> AI CCTV Matched Workers 
+                            <span class="count-matched" style="padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;" id="drillCountMatched">{{ all_audit_matched|length }}</span>
+                        </button>
+                        <button type="button" class="audit-drill-tab active" id="drill-tab-missed" onclick="switchDrillTab('missed')">
+                            <span>⚠️</span> Turnstile Misses (Card Swiped, AI Missed) 
+                            <span class="count-missed" style="padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;" id="drillCountMissed">{{ all_audit_missed|length }}</span>
+                        </button>
+                        <button type="button" class="audit-drill-tab" id="drill-tab-leakage" onclick="switchDrillTab('leakage')">
+                            <span>🚨</span> Attendance Leakage (AI Sighted, Zero Card Swipe)
+                            <span class="count-leakage" style="padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;" id="drillCountLeakage">{{ all_audit_leakage|length }}</span>
+                        </button>
+                        <button type="button" class="audit-drill-tab" id="drill-tab-unenrolled" onclick="switchDrillTab('unenrolled')">
+                            <span>📋</span> Un-enrolled Labor on Site (Needs AI Photo)
+                            <span class="count-unenrolled" style="padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;" id="drillCountUnenrolled">{{ all_audit_unenrolled|length }}</span>
+                        </button>
+                        <button type="button" class="audit-drill-tab" id="drill-tab-master" onclick="switchDrillTab('master')">
+                            <span>📜</span> Complete Master Workman Roster
+                            <span class="count-master" style="padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;" id="drillCountMaster">{{ results|length }}</span>
+                        </button>
+                    </div>
+
+                    <!-- Panel A: Missed Card Swipers -->
+                    <div id="drill-panel-missed" class="audit-drill-panel">
+                        <div class="drill-print-header">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="drill-tag tag-missed">SECTION 2.1 · DISCREPANCY AUDIT</span>
+                                    <h3 style="font-size: 0.95rem; font-weight: 800; color: #991b1b; margin: 0;">⚠️ Turnstile Misses (Card Swiped on Site, AI Camera Missed)</h3>
+                                </div>
+                                <span class="drill-badge-count count-missed"><strong id="drillCountMissedHead">{{ all_audit_missed|length }}</strong> Records</span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+                                Legacy turnstile card was punched at gate; CCTV AI facial recognition did not capture matching face. (Check camera angle, turnstile congestion, or worker headwear).
+                            </div>
+                        </div>
+                        <table class="audit-matrix-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 35px;">#</th>
+                                    <th style="width: 75px;">ID Card</th>
+                                    <th style="text-align: left;">Worker Name</th>
+                                    <th>Contractor</th>
+                                    <th>Shift</th>
+                                    <th>Legacy IN</th>
+                                    <th>Legacy OUT</th>
+                                    <th>Man Hours</th>
+                                    <th>Audit Recommendation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="filter-empty-missed" style="display: none;">
+                                    <td colspan="9" style="text-align: center; padding: 1.25rem; color: #64748b; font-weight: 600;">
+                                        No turnstile misses found for selected contractor filter.
+                                    </td>
+                                </tr>
+                                {% for r in all_audit_missed %}
+                                <tr class="drill-row-missed" data-contractor="{{ r.contractor }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ r.id_card }}</td>
+                                    <td style="font-weight: 700; color: #1e293b;">{{ r.workman }}</td>
+                                    <td>{{ r.contractor }}</td>
+                                    <td style="text-align: center;">{{ r.shift }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_in }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_out }}</td>
+                                    <td style="text-align: center; font-weight: 600;">{{ r.legacy_hours }}</td>
+                                    <td><span style="color: #b45309; font-weight: 600;">Turnstile card punched; camera missed face (check turnstile angle / headgear)</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" style="text-align: center; padding: 1.5rem; color: #15803d; font-weight: 600;">
+                                        ✅ 100% Matching! No turnstile card swipers missed by AI camera.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel B: Attendance Leakage (AI Only) -->
+                    <div id="drill-panel-leakage" class="audit-drill-panel" style="display: none;">
+                        <div class="drill-print-header">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="drill-tag tag-leakage">SECTION 2.2 · SECURITY LEAKAGE</span>
+                                    <h3 style="font-size: 0.95rem; font-weight: 800; color: #6b21a8; margin: 0;">🚨 Attendance Leakage (AI Sighted on Site, Zero Card Swipe)</h3>
+                                </div>
+                                <span class="drill-badge-count count-leakage"><strong id="drillCountLeakageHead">{{ all_audit_leakage|length }}</strong> Records</span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+                                Worker recognized by AI CCTV cameras active inside plant premises with ZERO legacy turnstile card punches. High-risk tailgating / bypass discrepancy.
+                            </div>
+                        </div>
+                        <table class="audit-matrix-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 35px;">#</th>
+                                    <th style="width: 75px;">ID Card</th>
+                                    <th style="text-align: left;">Worker Name</th>
+                                    <th>Contractor</th>
+                                    <th>First AI Sighting</th>
+                                    <th>Last AI Sighting</th>
+                                    <th>AI Man Hours</th>
+                                    <th>AI Status</th>
+                                    <th>Security Finding</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="filter-empty-leakage" style="display: none;">
+                                    <td colspan="9" style="text-align: center; padding: 1.25rem; color: #64748b; font-weight: 600;">
+                                        No attendance leakage records found for selected contractor filter.
+                                    </td>
+                                </tr>
+                                {% for r in all_audit_leakage %}
+                                <tr class="drill-row-leakage" data-contractor="{{ r.contractor }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ r.id_card }}</td>
+                                    <td style="font-weight: 700; color: #1e293b;">{{ r.workman }}</td>
+                                    <td>{{ r.contractor }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857; font-weight: 600;">{{ r.ai_in }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857; font-weight: 600;">{{ r.ai_out }}</td>
+                                    <td style="text-align: center; font-weight: 600;">{{ r.ai_hours }}</td>
+                                    <td style="text-align: center;"><span class="badge-ai-only">{{ r.ai_status }}</span></td>
+                                    <td><span style="color: #9333ea; font-weight: 700;">🚨 Present on plant premises with ZERO legacy card swipe!</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" style="text-align: center; padding: 1.5rem; color: #15803d; font-weight: 600;">
+                                        ✅ No attendance leakage detected. All recognized workers punched cards.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel C: Unenrolled Workers -->
+                    <div id="drill-panel-unenrolled" class="audit-drill-panel" style="display: none;">
+                        <div class="drill-print-header">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="drill-tag tag-unenrolled">SECTION 2.3 · ENROLLMENT AUDIT</span>
+                                    <h3 style="font-size: 0.95rem; font-weight: 800; color: #92400e; margin: 0;">📋 Un-enrolled Labor on Site (Needs AI Photo Enrollment)</h3>
+                                </div>
+                                <span class="drill-badge-count count-unenrolled"><strong id="drillCountUnenrolledHead">{{ all_audit_unenrolled|length }}</strong> Records</span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+                                Active biometric card swiped at plant turnstiles; worker photo is not registered in AI Facial Recognition database. Profile photo enrollment required.
+                            </div>
+                        </div>
+                        <table class="audit-matrix-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 35px;">#</th>
+                                    <th style="width: 75px;">ID Card</th>
+                                    <th style="text-align: left;">Worker Name</th>
+                                    <th>Contractor</th>
+                                    <th>Shift</th>
+                                    <th>Legacy IN</th>
+                                    <th>Legacy OUT</th>
+                                    <th>Action Required</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="filter-empty-unenrolled" style="display: none;">
+                                    <td colspan="8" style="text-align: center; padding: 1.25rem; color: #64748b; font-weight: 600;">
+                                        No un-enrolled worker records found for selected contractor filter.
+                                    </td>
+                                </tr>
+                                {% for r in all_audit_unenrolled %}
+                                <tr class="drill-row-unenrolled" data-contractor="{{ r.contractor }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ r.id_card }}</td>
+                                    <td style="font-weight: 700; color: #1e293b;">{{ r.workman }}</td>
+                                    <td>{{ r.contractor }}</td>
+                                    <td style="text-align: center;">{{ r.shift }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_in }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_out }}</td>
+                                    <td><span style="color: #d97706; font-weight: 600;">📸 Swiped card on site; profile photo NOT enrolled in AI database</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 1.5rem; color: #15803d; font-weight: 600;">
+                                        ✅ 100% of workers on site are enrolled in AI Face Recognition!
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel D: AI CCTV Matched Workers (Verified Attendance) -->
+                    <div id="drill-panel-matched" class="audit-drill-panel" style="display: none;">
+                        <div class="drill-print-header" style="border-left: 4px solid #16a34a;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="drill-tag tag-matched">SECTION 2.4 · VERIFIED DUAL ATTENDANCE</span>
+                                    <h3 style="font-size: 0.95rem; font-weight: 800; color: #15803d; margin: 0;">🎯 AI CCTV Matched Workers (Verified Attendance Across Both Systems)</h3>
+                                </div>
+                                <span class="drill-badge-count count-matched"><strong id="drillCountMatchedHead">{{ all_audit_matched|length }}</strong> Verified Workers</span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+                                Workers who punched legacy turnstile biometric card and were simultaneously detected and verified by CCTV AI Facial Recognition.
+                            </div>
+                        </div>
+                        <table class="audit-matrix-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 35px;">#</th>
+                                    <th style="width: 75px;">ID Card</th>
+                                    <th style="text-align: left;">Worker Name</th>
+                                    <th>Contractor</th>
+                                    <th>Shift</th>
+                                    <th>Legacy IN</th>
+                                    <th>Legacy OUT</th>
+                                    <th>AI IN</th>
+                                    <th>AI OUT</th>
+                                    <th>AI Hours</th>
+                                    <th>Match Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="filter-empty-matched" style="display: none;">
+                                    <td colspan="11" style="text-align: center; padding: 1.25rem; color: #64748b; font-weight: 600;">
+                                        No matched worker records found for selected contractor filter.
+                                    </td>
+                                </tr>
+                                {% for r in all_audit_matched %}
+                                <tr class="drill-row-matched" data-contractor="{{ r.contractor }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ r.id_card }}</td>
+                                    <td style="font-weight: 700; color: #1e293b;">{{ r.workman }}</td>
+                                    <td>{{ r.contractor }}</td>
+                                    <td style="text-align: center;">{{ r.shift }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_in }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_out }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857; font-weight: 600;">{{ r.ai_in }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857; font-weight: 600;">{{ r.ai_out }}</td>
+                                    <td style="text-align: center; font-weight: 600;">{{ r.ai_hours }}</td>
+                                    <td style="text-align: center;">
+                                        {% if r.ai_in != '—' and r.ai_out != '—' %}
+                                            <span style="background: #dcfce7; color: #15803d; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid #86efac;">✅ Dual-Matched (IN+OUT)</span>
+                                        {% else %}
+                                            <span style="background: #ecfdf5; color: #047857; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid #a7f3d0;">🟢 Verified (IN Only)</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="11" style="text-align: center; padding: 1.5rem; color: #64748b; font-weight: 600;">
+                                        No matched worker records available.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel E: Complete Master Workman Reconciliation Roster -->
+                    <div id="drill-panel-master" class="audit-drill-panel" style="display: none;">
+                        <div class="drill-print-header" style="border-left: 4px solid #2563eb;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="drill-tag tag-master">SECTION 3.0 · MASTER WORKMAN RECONCILIATION LEDGER</span>
+                                    <h3 style="font-size: 0.95rem; font-weight: 800; color: #1e40af; margin: 0;">📜 Complete Master Workman Attendance & Reconciliation Roster</h3>
+                                </div>
+                                <span class="drill-badge-count count-master"><strong id="drillCountMasterHead">{{ results|length }}</strong> Total Evaluated Records</span>
+                            </div>
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+                                Complete workman-by-workman attendance ledger detailing turnstile card punch timings, CCTV camera sightings, man-hours, status, and audit variance.
+                            </div>
+                        </div>
+                        <table class="audit-matrix-tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30px;">#</th>
+                                    <th style="width: 75px;">ID Card</th>
+                                    <th style="text-align: left;">Workman Name</th>
+                                    <th>Contractor</th>
+                                    <th>Shift</th>
+                                    <th>Legacy IN</th>
+                                    <th>Legacy OUT</th>
+                                    <th>Legacy Hrs</th>
+                                    <th>AI IN</th>
+                                    <th>AI OUT</th>
+                                    <th>AI Hrs</th>
+                                    <th>Match Result</th>
+                                    <th>Variance (Min)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="filter-empty-master" style="display: none;">
+                                    <td colspan="13" style="text-align: center; padding: 1.25rem; color: #64748b; font-weight: 600;">
+                                        No master roster records found for selected contractor filter.
+                                    </td>
+                                </tr>
+                                {% for r in results %}
+                                <tr class="drill-row-master" data-contractor="{{ r.contractor }}">
+                                    <td style="text-align: center; color: #64748b;">{{ forloop.counter }}</td>
+                                    <td style="text-align: center; font-family: monospace; font-weight: 700;">{{ r.id_card }}</td>
+                                    <td style="font-weight: 700; color: #1e293b;">{{ r.workman }}</td>
+                                    <td>{{ r.contractor }}</td>
+                                    <td style="text-align: center;">{{ r.shift }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_in }}</td>
+                                    <td style="text-align: center; font-family: monospace;">{{ r.legacy_out }}</td>
+                                    <td style="text-align: center;">{{ r.legacy_hours }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857;">{{ r.ai_in }}</td>
+                                    <td style="text-align: center; font-family: monospace; color: #047857;">{{ r.ai_out }}</td>
+                                    <td style="text-align: center;">{{ r.ai_hours }}</td>
+                                    <td style="text-align: center;">
+                                        {% if r.comp_status == 'MATCH' %}
+                                            <span style="background: #dcfce7; color: #166534; font-size: 0.68rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid #86efac;">✅ Matched</span>
+                                        {% elif r.comp_status == 'AI_ONLY' %}
+                                            <span style="background: #f3e8ff; color: #6b21a8; font-size: 0.68rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid #d8b4fe;">🚨 AI Only (Leakage)</span>
+                                        {% elif r.comp_status == 'LEGACY_ONLY' %}
+                                            {% if not r.is_enrolled %}
+                                                <span style="background: #fef3c7; color: #92400e; font-size: 0.68rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid #fcd34d;">📋 Un-enrolled</span>
+                                            {% else %}
+                                                <span style="background: #fee2e2; color: #991b1b; font-size: 0.68rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1px solid #fca5a5;">⚠️ Missed AI</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span style="background: #f1f5f9; color: #64748b; font-size: 0.68rem; font-weight: 600; padding: 2px 5px; border-radius: 4px; border: 1px solid #cbd5e1;">⚪ Both Absent</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center; font-family: monospace; font-size: 0.72rem;">{{ r.in_diff_str }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="13" style="text-align: center; padding: 1.5rem; color: #64748b; font-weight: 600;">
+                                        No records found in master reconciliation roster.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+        </div>
+        
+    </div> <!-- end #panels-viewport -->
+    </div> <!-- end .app-att-main -->
+
+<!-- Right Sidebar: Filters & Actions -->
+        <div class="app-att-sidebar">
+            <div class="app-att-panel">
+                <!-- Date Filter -->
+                <div class="app-sidebar-box">
+                    <span class="app-sidebar-box-title">Date Filter</span>
+                    <div class="app-filter-group" style="margin-bottom: 0.5rem;">
+                        <label style="color: #4b5563;">From Date</label>
+                        <input type="date" name="from_date" value="{{ from_date }}">
+                    </div>
+                    <div class="app-filter-group">
+                        <label style="color: #4b5563;">To Date</label>
+                        <input type="date" name="to_date" value="{{ to_date }}">
+                    </div>
+                </div>
+
+                <!-- Enrollment Baseline Filter -->
+                <div class="app-sidebar-box" style="background: #f8fafc; border: 1px solid #cbd5e1;">
+                    <span class="app-sidebar-box-title" style="color: #1e3a8a; display: flex; align-items: center; justify-content: space-between;">
+                        <span>🎯 Enrollment Tracking</span>
+                    </span>
+                    <div class="app-checkbox-list" style="margin-top: 0.35rem;">
+                        <label class="app-checkbox-item" style="color: #1e3a8a; font-weight: 700;">
+                            <input type="radio" name="enrollment_mode" value="SHIFT_START" {% if enrollment_mode == 'SHIFT_START' or not enrollment_mode %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🛡️ Shift-Start Baseline</span>
+                        </label>
+                        <div style="font-size: 0.68rem; color: #64748b; margin-left: 1.3rem; margin-bottom: 0.35rem;">
+                            Excludes same-day mid-shift enrollments (effective next day).
+                        </div>
+                        <label class="app-checkbox-item" style="color: #475569; font-weight: 600;">
+                            <input type="radio" name="enrollment_mode" value="INCLUDE_TODAY" {% if enrollment_mode == 'INCLUDE_TODAY' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>👥 Post-Enrollment (All)</span>
+                        </label>
+                        <div style="font-size: 0.68rem; color: #64748b; margin-left: 1.3rem;">
+                            Includes mid-day enrollments immediately.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Match Status Quick Filter -->
+                <div class="app-sidebar-box">
+                    <span class="app-sidebar-box-title">Audit / Match Filter</span>
+                    <div class="app-checkbox-list">
+                        <!-- Overall Presence -->
+                        <label class="app-checkbox-item">
+                            <input type="radio" name="match_scope" value="ALL" {% if match_scope == 'ALL' or not match_scope %}checked{% endif %} onchange="this.form.submit()">
+                            <span>All Records ({{ kpi_total|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#166534; font-weight:700;">
+                            <input type="radio" name="match_scope" value="MATCH" {% if match_scope == 'MATCH' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>✅ Both Present ({{ kpi_match|default:0 }})</span>
+                        </label>
+
+                        <!-- IN / OUT Punch Audit -->
+                        <div style="margin: 0.35rem 0 0.15rem; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; font-size: 0.7rem; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.04em;">
+                            IN / OUT Punch Audit
+                        </div>
+                        <label class="app-checkbox-item" style="color:#047857; font-weight:700;">
+                            <input type="radio" name="match_scope" value="BOTH_IN_OUT" {% if match_scope == 'BOTH_IN_OUT' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🎯 Both Systems IN & OUT ({{ kpi_both_in_out|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#059669; font-weight:600;">
+                            <input type="radio" name="match_scope" value="AI_BOTH_IN_OUT" {% if match_scope == 'AI_BOTH_IN_OUT' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🟢 AI Both IN & OUT ({{ kpi_ai_both_in_out|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#0284c7; font-weight:700;">
+                            <input type="radio" name="match_scope" value="LEGACY_BOTH_IN_OUT" {% if match_scope == 'LEGACY_BOTH_IN_OUT' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>💳 Legacy Both IN & OUT ({{ kpi_legacy_both_in_out|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#d97706; font-weight:700;">
+                            <input type="radio" name="match_scope" value="AI_OUT_MISSED" {% if match_scope == 'AI_OUT_MISSED' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>⚠️ AI OUT Missed ({{ kpi_ai_out_missed|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#2563eb; font-weight:600;">
+                            <input type="radio" name="match_scope" value="AI_IN_MISSED" {% if match_scope == 'AI_IN_MISSED' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>⚠️ AI IN Missed ({{ kpi_ai_in_missed|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#b45309; font-weight:600;">
+                            <input type="radio" name="match_scope" value="LEGACY_OUT_MISSED" {% if match_scope == 'LEGACY_OUT_MISSED' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>⏳ Legacy OUT Missed ({{ kpi_legacy_out_missed|default:0 }})</span>
+                        </label>
+
+                        <!-- System Discrepancies -->
+                        <div style="margin: 0.35rem 0 0.15rem; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; font-size: 0.7rem; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.04em;">
+                            System Discrepancies
+                        </div>
+                        <label class="app-checkbox-item" style="color:#1d4ed8; font-weight:600;">
+                            <input type="radio" name="match_scope" value="AI_SEEN" {% if match_scope == 'AI_SEEN' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>📹 AI Camera Seen ({{ kpi_ai_detected|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#c2410c; font-weight:600;">
+                            <input type="radio" name="match_scope" value="LEGACY_PUNCHED" {% if match_scope == 'LEGACY_PUNCHED' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>💳 Legacy Card Punched ({{ kpi_legacy_punched|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#be123c; font-weight:700;">
+                            <input type="radio" name="match_scope" value="DISCREPANCY" {% if match_scope == 'DISCREPANCY' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>⚠️ Discrepancies ({{ kpi_discrepancy|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#2563eb; font-size:0.75rem; padding-left:0.8rem;">
+                            <input type="radio" name="match_scope" value="AI_ONLY" {% if match_scope == 'AI_ONLY' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>• AI Seen, Missed Card ({{ kpi_ai_only|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#d97706; font-size:0.75rem; padding-left:0.8rem;">
+                            <input type="radio" name="match_scope" value="LEGACY_ONLY" {% if match_scope == 'LEGACY_ONLY' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>• Card Swiped, Missed AI ({{ kpi_legacy_only|default:0 }})</span>
+                        </label>
+                        <label class="app-checkbox-item" style="color:#64748b;">
+                            <input type="radio" name="match_scope" value="BOTH_ABSENT" {% if match_scope == 'BOTH_ABSENT' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>⚪ Both Absent ({{ kpi_both_absent|default:0 }})</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div class="app-sidebar-box">
+                    <span class="app-sidebar-box-title">Status Checkboxes</span>
+                    <div class="app-checkbox-list">
+                        <label class="app-checkbox-item" style="color:#166534;">
+                            <input type="checkbox" name="status_present" {% if show_present %}checked{% endif %}> Present (Either System)
+                        </label>
+                        <label class="app-checkbox-item" style="color:#991b1b;">
+                            <input type="checkbox" name="status_absent" {% if show_absent %}checked{% endif %}> Absent
+                        </label>
+                        <label class="app-checkbox-item" style="color:#d97706;">
+                            <input type="checkbox" name="status_single_punch" {% if show_single_punch %}checked{% endif %}> Single Punch
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <button type="submit" class="app-btn app-btn-primary" style="margin-top: 0.5rem; margin-bottom: 0.35rem;">
+                    <span>🔍</span> Apply Comparison
+                </button>
+                <button type="button" class="app-btn" style="background: linear-gradient(135deg, #1e293b, #0f172a); color: #ffffff; border-color: #334155; padding: 0.6rem 0.5rem; font-size: 0.82rem; font-weight: 800; box-shadow: 0 2px 5px rgba(15,23,42,0.3); margin-bottom: 0.35rem;" onclick="printReconciliationReport()">
+                    <span>🖨️</span> Print Reconciliation Report
+                </button>
+                <button type="button" class="app-btn app-btn-excel" style="background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border-color: #059669; font-size: 0.82rem; font-weight: 700; padding: 0.6rem 0.5rem; margin-bottom: 0.5rem; box-shadow: 0 2px 5px rgba(16,185,129,0.3);" onclick="submitExportAudit()">
+                    <span>📑</span> Export Audit Excel
+                </button>
+                
+                <a href="/" style="text-decoration: none;">
+                    <button type="button" class="app-btn app-btn-exit">Exit</button>
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script>
+const auditChartData = {{ audit_chart_json|safe }};
+let chartsInitialized = false;
+let contractorChartInstance = null;
+let accuracyChartInstance = null;
+let donutChartInstance = null;
+let currentActiveDrillTab = 'missed';
+
+function setScopeAndSubmit(scope) {
+    const radio = document.querySelector(`input[name="match_scope"][value="${scope}"]`);
+    if (radio) {
+        radio.checked = true;
+    }
+    const form = document.getElementById('comparison-form');
+    if (form) {
+        form.submit();
+    }
+}
+
+function submitExportAudit() {
+    const form = document.getElementById('comparison-form');
+    let hidden = form.querySelector('input[name="action"][type="hidden"]');
+    if (!hidden) {
+        hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'action';
+        form.appendChild(hidden);
+    }
+    hidden.value = 'export_audit';
+    form.submit();
+    // Reset after submit
+    setTimeout(() => { hidden.value = ''; }, 1000);
+}
+
+function switchDrillTab(tabName) {
+    currentActiveDrillTab = tabName;
+    ['matched', 'missed', 'leakage', 'unenrolled', 'master'].forEach(t => {
+        const btn = document.getElementById('drill-tab-' + t);
+        const pnl = document.getElementById('drill-panel-' + t);
+        if (btn) btn.classList.toggle('active', t === tabName);
+        if (pnl) pnl.style.display = (t === tabName) ? 'block' : 'none';
+    });
+}
+
+function filterReportContractor(cname) {
+    const isAll = (!cname || cname === 'ALL');
+    const cnameLower = (cname || '').toLowerCase().trim();
+
+    // 1. Filter matrix table rows
+    const matrixRows = document.querySelectorAll('.matrix-data-row');
+    matrixRows.forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    // 2. Filter drilldown rows & update badges
+    let countMatched = 0;
+    document.querySelectorAll('.drill-row-matched').forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+            countMatched++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const cMatchEl = document.getElementById('drillCountMatched');
+    if (cMatchEl) cMatchEl.textContent = countMatched;
+    const cMatchHead = document.getElementById('drillCountMatchedHead');
+    if (cMatchHead) cMatchHead.textContent = countMatched;
+    const emptyMatch = document.getElementById('filter-empty-matched');
+    if (emptyMatch) emptyMatch.style.display = (countMatched === 0) ? '' : 'none';
+
+    let countMissed = 0;
+    document.querySelectorAll('.drill-row-missed').forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+            countMissed++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const cMissEl = document.getElementById('drillCountMissed');
+    if (cMissEl) cMissEl.textContent = countMissed;
+    const cMissHead = document.getElementById('drillCountMissedHead');
+    if (cMissHead) cMissHead.textContent = countMissed;
+    const emptyMiss = document.getElementById('filter-empty-missed');
+    if (emptyMiss) emptyMiss.style.display = (countMissed === 0) ? '' : 'none';
+
+    let countLeak = 0;
+    document.querySelectorAll('.drill-row-leakage').forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+            countLeak++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const cLeakEl = document.getElementById('drillCountLeakage');
+    if (cLeakEl) cLeakEl.textContent = countLeak;
+    const cLeakHead = document.getElementById('drillCountLeakageHead');
+    if (cLeakHead) cLeakHead.textContent = countLeak;
+    const emptyLeak = document.getElementById('filter-empty-leakage');
+    if (emptyLeak) emptyLeak.style.display = (countLeak === 0) ? '' : 'none';
+
+    let countUnenr = 0;
+    document.querySelectorAll('.drill-row-unenrolled').forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+            countUnenr++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const cUnenrEl = document.getElementById('drillCountUnenrolled');
+    if (cUnenrEl) cUnenrEl.textContent = countUnenr;
+    const cUnenrHead = document.getElementById('drillCountUnenrolledHead');
+    if (cUnenrHead) cUnenrHead.textContent = countUnenr;
+    const emptyUnenr = document.getElementById('filter-empty-unenrolled');
+    if (emptyUnenr) emptyUnenr.style.display = (countUnenr === 0) ? '' : 'none';
+
+    let countMaster = 0;
+    document.querySelectorAll('.drill-row-master').forEach(row => {
+        const rowCont = (row.getAttribute('data-contractor') || '').toLowerCase().trim();
+        if (isAll || rowCont.includes(cnameLower)) {
+            row.style.display = '';
+            countMaster++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    const cMasterEl = document.getElementById('drillCountMaster');
+    if (cMasterEl) cMasterEl.textContent = countMaster;
+    const cMasterHead = document.getElementById('drillCountMasterHead');
+    if (cMasterHead) cMasterHead.textContent = countMaster;
+    const emptyMaster = document.getElementById('filter-empty-master');
+    if (emptyMaster) emptyMaster.style.display = (countMaster === 0) ? '' : 'none';
+
+    // Update printed metadata banner
+    const printScope = document.getElementById('printSelectedContractor');
+    if (printScope) {
+        printScope.textContent = isAll ? 'ALL CONTRACTORS (Full Plant Reconciliation)' : cname;
+    }
+
+    // Sync dropdown value if triggered via row click
+    const select = document.getElementById('reportContractorSelect');
+    if (select && select.value !== cname) {
+        select.value = isAll ? 'ALL' : cname;
+    }
+}
+
+function initAuditCharts() {
+    if (typeof Chart === 'undefined') {
+        console.warn('Chart.js not loaded, skipping chart rendering');
+        return;
+    }
+
+    // Clean up any existing instances
+    if (contractorChartInstance) { contractorChartInstance.destroy(); contractorChartInstance = null; }
+    if (accuracyChartInstance) { accuracyChartInstance.destroy(); accuracyChartInstance = null; }
+    if (donutChartInstance) { donutChartInstance.destroy(); donutChartInstance = null; }
+
+    const names = auditChartData.contractor_names || [];
+    const legacy = auditChartData.legacy_punches || [];
+    const matched = auditChartData.ai_matched || [];
+    const accuracy = auditChartData.accuracy || [];
+    const dist = auditChartData.distribution || {};
+
+    // 1. Bar Chart: Contractor Comparison
+    const ctxBar = document.getElementById('contractorBarChart');
+    if (ctxBar) {
+        contractorChartInstance = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: names.map(n => n.length > 15 ? n.substring(0, 15) + '…' : n),
+                datasets: [
+                    {
+                        label: 'Legacy Punched',
+                        data: legacy,
+                        backgroundColor: '#93c5fd',
+                        borderColor: '#2563eb',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'AI Matched',
+                        data: matched,
+                        backgroundColor: '#86efac',
+                        borderColor: '#16a34a',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10 } } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 8 } } },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 7.5 },
+                            maxRotation: 20,
+                            minRotation: 0,
+                            autoSkip: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Horizontal Bar: Face Recognition Accuracy
+    const ctxAcc = document.getElementById('accuracyBarChart');
+    if (ctxAcc) {
+        const bgColors = accuracy.map(acc => acc >= 80 ? '#10b981' : (acc >= 60 ? '#f59e0b' : '#ef4444'));
+        accuracyChartInstance = new Chart(ctxAcc, {
+            type: 'bar',
+            data: {
+                labels: names.map(n => n.length > 15 ? n.substring(0, 15) + '…' : n),
+                datasets: [{
+                    label: 'Accuracy %',
+                    data: accuracy,
+                    backgroundColor: bgColors,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { callback: v => v + '%', font: { size: 7.5 } },
+                        grid: { color: '#f1f5f9' }
+                    },
+                    y: { grid: { display: false }, ticks: { font: { size: 7.5 } } }
+                }
+            }
+        });
+    }
+
+    // 3. Donut: Punch Verification Breakdown
+    const ctxDonut = document.getElementById('distributionDonutChart');
+    if (ctxDonut) {
+        const bothInOutCount = dist.both_in_out || 0;
+        const outMissedCount = dist.out_missed || 0;
+        const cardMissedCount = dist.card_missed || 0;
+        const attendanceLeakageCount = dist.ai_only || 0;
+        const unenrolledCount = dist.unenrolled || 0;
+
+        donutChartInstance = new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    'Both IN & OUT (' + bothInOutCount + ')',
+                    'In-Plant / OUT Missed (' + outMissedCount + ')',
+                    'Card Missed by AI (' + cardMissedCount + ')',
+                    'Attendance Leakage (' + attendanceLeakageCount + ')',
+                    'Un-enrolled (' + unenrolledCount + ')'
+                ],
+                datasets: [{
+                    data: [
+                        bothInOutCount,
+                        outMissedCount,
+                        cardMissedCount,
+                        attendanceLeakageCount,
+                        unenrolledCount
+                    ],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#a855f7', '#64748b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 9,
+                            padding: 6,
+                            font: { size: 8.5, weight: '700' }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+}
+
+// View Switcher: Screen 1 (Grid), Screen 2 (Report), or Side-by-Side (Split)
+let currentViewMode = 'grid';
+
+function switchView(mode) {
+    const validModes = ['grid', 'report', 'split'];
+    if (!mode || !validModes.includes(mode)) mode = 'grid';
+    currentViewMode = mode;
+
+    const viewport     = document.getElementById('panels-viewport');
+    const gridTabBtn   = document.getElementById('tab-btn-grid');
+    const reportTabBtn = document.getElementById('tab-btn-report');
+    const splitTabBtn  = document.getElementById('tab-btn-split');
+    const modeIndicator   = document.getElementById('view-mode-indicator');
+    const gridPanel       = document.getElementById('grid-view-panel');
+    const reportPanel     = document.getElementById('report-view-panel');
+
+    // 1. Clear any inline styles left over from print
+    [gridPanel, reportPanel].forEach(p => {
+        if (p) { p.style.height = ''; p.style.maxHeight = ''; p.style.overflow = ''; }
+    });
+    if (viewport) {
+        viewport.style.height = '';
+        viewport.style.maxHeight = '';
+        viewport.style.overflow = '';
+        viewport.classList.remove('mode-grid', 'mode-report', 'mode-split');
+        viewport.classList.add('mode-' + mode);
+    }
+
+    // 2. Explicitly toggle display on all panels
+    if (gridPanel)   gridPanel.style.display   = '';
+    if (reportPanel) reportPanel.style.display  = '';
+
+    if (mode === 'grid') {
+        if (gridPanel)   gridPanel.style.display   = 'flex';
+        if (reportPanel) reportPanel.style.display  = 'none';
+        if (modeIndicator) modeIndicator.innerHTML = '<span style="color:#1e3a8a;">● Screen 1: Attendance Grid Active</span>';
+    } else if (mode === 'report') {
+        if (gridPanel)   gridPanel.style.display   = 'none';
+        if (reportPanel) reportPanel.style.display  = 'flex';
+        if (modeIndicator) modeIndicator.innerHTML = '<span style="color:#2563eb;">● Screen 2: Reconciliation Audit Active</span>';
+    } else if (mode === 'split') {
+        if (gridPanel)   gridPanel.style.display   = 'flex';
+        if (reportPanel) reportPanel.style.display  = 'flex';
+        if (modeIndicator) modeIndicator.innerHTML = '<span style="color:#059669;">● Dual Screen: Side-by-Side Active</span>';
+    }
+
+    // 3. Update tab buttons active classes
+    if (gridTabBtn)   gridTabBtn.classList.toggle('active',   mode === 'grid');
+    if (reportTabBtn) reportTabBtn.classList.toggle('active', mode === 'report');
+    if (splitTabBtn)  splitTabBtn.classList.toggle('active',  mode === 'split');
+
+    // 4. Resize charts if switching to report or split
+    if (mode === 'report' || mode === 'split') {
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                if (!chartsInitialized) {
+                    initAuditCharts();
+                    chartsInitialized = true;
+                } else {
+                    if (contractorChartInstance) contractorChartInstance.resize();
+                    if (accuracyChartInstance) accuracyChartInstance.resize();
+                    if (donutChartInstance) donutChartInstance.resize();
+                }
+            }, 60);
+        });
+    }
+
+    // 5. Persist choice in URL and localStorage
+    try {
+        const url = new URL(window.location);
+        url.searchParams.set('view', mode);
+        window.history.replaceState({}, '', url);
+        localStorage.setItem('app_reconcile_view_mode', mode);
+    } catch(e) {}
+}
+
+function cleanupAfterPrint() {
+    document.body.classList.remove('is-printing-report');
+
+    // 1. Completely remove all inline styles on containers so CSS scrollbars return instantly
+    const reportPanel = document.getElementById('report-view-panel');
+    if (reportPanel) {
+        reportPanel.style.height = '';
+        reportPanel.style.maxHeight = '';
+        reportPanel.style.overflow = '';
+        reportPanel.style.display = '';
+    }
+
+    const gridPanel = document.getElementById('grid-view-panel');
+    if (gridPanel) {
+        gridPanel.style.height = '';
+        gridPanel.style.maxHeight = '';
+        gridPanel.style.overflow = '';
+        gridPanel.style.display = '';
+    }
+
+    const viewport = document.getElementById('panels-viewport');
+    if (viewport) {
+        viewport.style.height = '';
+        viewport.style.maxHeight = '';
+        viewport.style.overflow = '';
+    }
+
+    // 2. Reset drill panels inline styles
+    const panels = [
+        'drill-panel-matched',
+        'drill-panel-missed',
+        'drill-panel-leakage',
+        'drill-panel-unenrolled',
+        'drill-panel-master'
+    ];
+    panels.forEach(id => {
+        const p = document.getElementById(id);
+        if (p) {
+            p.style.maxHeight = '';
+            p.style.overflow = '';
+            p.style.height = '';
+        }
+    });
+
+    // 3. Restore active view (grid, report, or split)
+    switchView(currentViewMode);
+
+    // 4. Restore active drill tab
+    switchDrillTab(currentActiveDrillTab);
+
+    // 5. Restore charts
+    try {
+        if (contractorChartInstance) contractorChartInstance.resize();
+        if (accuracyChartInstance) accuracyChartInstance.resize();
+        if (donutChartInstance) donutChartInstance.resize();
+    } catch(err) {
+        console.warn('Error restoring charts after print:', err);
+    }
+}
+
+function printReconciliationReport() {
+    try {
+        // 1. Add printing helper class to body so CSS removes overflow restrictions
+        document.body.classList.add('is-printing-report');
+
+        // 2. Ensure report view is active and visible
+        const viewport = document.getElementById('panels-viewport');
+        if (viewport) {
+            viewport.classList.remove('mode-grid', 'mode-split');
+            viewport.classList.add('mode-report');
+        }
+        const reportPanel = document.getElementById('report-view-panel');
+        if (reportPanel) {
+            reportPanel.style.display = 'block';
+            reportPanel.style.height = 'auto';
+            reportPanel.style.maxHeight = 'none';
+            reportPanel.style.overflow = 'visible';
+        }
+        const gridPanel = document.getElementById('grid-view-panel');
+        if (gridPanel) gridPanel.style.display = 'none';
+
+        // 3. Format generation timestamp
+        const tsEl = document.getElementById('printReportTimestamp');
+        if (tsEl) {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            tsEl.textContent = `${dateStr} ${timeStr}`;
+        }
+
+        // 4. Force uncollapse ALL 5 detailed panels for full print
+        const panels = [
+            'drill-panel-matched',
+            'drill-panel-missed',
+            'drill-panel-leakage',
+            'drill-panel-unenrolled',
+            'drill-panel-master'
+        ];
+        panels.forEach(id => {
+            const p = document.getElementById(id);
+            if (p) {
+                p.style.display = 'block';
+                p.style.maxHeight = 'none';
+                p.style.overflow = 'visible';
+                p.style.height = 'auto';
+            }
+        });
+
+        // 5. Update contractor filter text in header
+        const selCont = document.getElementById('reportContractorFilter');
+        const printContEl = document.getElementById('printSelectedContractor');
+        if (selCont && printContEl) {
+            const opt = selCont.options[selCont.selectedIndex];
+            printContEl.textContent = opt ? opt.text : 'ALL CONTRACTORS (Full Plant Reconciliation)';
+        }
+
+        // 6. Ensure charts are rendered to 165px
+        if (!chartsInitialized) {
+            initAuditCharts();
+            chartsInitialized = true;
+        }
+        if (contractorChartInstance) {
+            try { contractorChartInstance.resize(undefined, 165); contractorChartInstance.update('none'); } catch(e){}
+        }
+        if (accuracyChartInstance) {
+            try { accuracyChartInstance.resize(undefined, 165); accuracyChartInstance.update('none'); } catch(e){}
+        }
+        if (donutChartInstance) {
+            try { donutChartInstance.resize(undefined, 165); donutChartInstance.update('none'); } catch(e){}
+        }
+    } catch(err) {
+        console.error('Error preparing print preview:', err);
+    }
+
+    // 7. Small delay for browser reflow before triggering system print dialog
+    setTimeout(() => {
+        window.print();
+        // Fallback cleanup in case afterprint does not trigger immediately
+        setTimeout(cleanupAfterPrint, 600);
+    }, 250);
+}
+
+// Global Browser Print Events (Handles Ctrl+P and Browser Menu -> Print)
+window.addEventListener('beforeprint', () => {
+    document.body.classList.add('is-printing-report');
+    const viewport = document.getElementById('panels-viewport');
+    if (viewport) {
+        viewport.classList.remove('mode-grid', 'mode-split');
+        viewport.classList.add('mode-report');
+    }
+    const reportPanel = document.getElementById('report-view-panel');
+    if (reportPanel) {
+        reportPanel.style.display = 'block';
+        reportPanel.style.height = 'auto';
+        reportPanel.style.maxHeight = 'none';
+        reportPanel.style.overflow = 'visible';
+    }
+    const gridPanel = document.getElementById('grid-view-panel');
+    if (gridPanel) gridPanel.style.display = 'none';
+
+    const tsEl = document.getElementById('printReportTimestamp');
+    if (tsEl && !tsEl.textContent) {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        tsEl.textContent = `${dateStr} ${timeStr}`;
+    }
+
+    const panels = [
+        'drill-panel-matched',
+        'drill-panel-missed',
+        'drill-panel-leakage',
+        'drill-panel-unenrolled',
+        'drill-panel-master'
+    ];
+    panels.forEach(id => {
+        const p = document.getElementById(id);
+        if (p) {
+            p.style.display = 'block';
+            p.style.maxHeight = 'none';
+            p.style.overflow = 'visible';
+            p.style.height = 'auto';
+        }
+    });
+
+    try {
+        if (!chartsInitialized) {
+            initAuditCharts();
+            chartsInitialized = true;
+        }
+        if (contractorChartInstance) {
+            contractorChartInstance.resize(undefined, 165);
+            contractorChartInstance.update('none');
+        }
+        if (accuracyChartInstance) {
+            accuracyChartInstance.resize(undefined, 165);
+            accuracyChartInstance.update('none');
+        }
+        if (donutChartInstance) {
+            donutChartInstance.resize(undefined, 165);
+            donutChartInstance.update('none');
+        }
+    } catch(err) {
+        console.warn('Error resizing charts before print:', err);
+    }
+});
+
+window.addEventListener('afterprint', cleanupAfterPrint);
+
+document.addEventListener('DOMContentLoaded', () => {
+    initAuditCharts();
+    chartsInitialized = true;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('view') || localStorage.getItem('app_reconcile_view_mode') || 'grid';
+    switchView(initialMode);
+});
+
+window.addEventListener('resize', () => {
+    if (contractorChartInstance) contractorChartInstance.resize();
+    if (accuracyChartInstance) accuracyChartInstance.resize();
+    if (donutChartInstance) donutChartInstance.resize();
+});
+</script>
+{% endblock %}

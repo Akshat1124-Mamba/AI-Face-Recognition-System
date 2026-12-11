@@ -1,0 +1,22 @@
+[Unit]
+Description=Enterprise Attendance - Celery Worker (attendance logging queue)
+After=network.target redis-server.service
+
+[Service]
+Type=simple
+User=appuser
+WorkingDirectory=/opt/face_attendance/attendance_system
+Environment="PATH=/opt/face_attendance/venv/bin"
+ExecStart=/opt/face_attendance/venv/bin/celery -A attendance_system worker --loglevel=info --concurrency=4
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# --- Install (Linux) ---
+# sudo apt install redis-server   # if not already installed
+# sudo cp deploy/app-celery-worker.service /etc/systemd/system/
+# sudo systemctl daemon-reload
+# sudo systemctl enable --now redis-server
+# sudo systemctl enable --now app-celery-worker.service

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Group Captures — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Enterprise Group Captures - AI-detected group presence snapshots{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/group_captures.css' %}">
+{% endblock %}
+
+{% block page_title %}👥 Group Captures{% endblock %}
+{% block page_subtitle %}Frames where 2+ people were detected simultaneously &mdash; {{ filter_date|date:"d M Y" }}{% endblock %}
+
+{% block content %}
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Group Captures</div>
+      <div class="stat-value" style="color:var(--purple)">{{ total_groups }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Faces Detected</div>
+      <div class="stat-value" style="color:var(--accent)">{{ total_people }}</div>
+      <div class="stat-sub">across all groups</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cameras Active</div>
+      <div class="stat-value" style="color:var(--success)">{{ cameras|length }}</div>
+      <div class="stat-sub">registered cameras</div>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <div class="filter-group">
+      <label class="filter-label" for="gc-date">Date</label>
+      <input type="date" id="gc-date" name="date" value="{{ filter_date|date:'Y-m-d' }}" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="gc-camera">Camera</label>
+      <select id="gc-camera" name="camera" class="filter-select">
+        <option value="">All Cameras</option>
+        {% for cam in cameras %}
+        <option value="{{ cam.id }}" {% if camera_id == cam.id|stringformat:"s" %}selected{% endif %}>{{ cam.name }}</option>
+        {% endfor %}
+      </select>
+    <div class="filter-group">
+      <label class="filter-label" for="gc-time-from">From Time</label>
+      <input type="time" id="gc-time-from" name="time_from" value="{{ time_from }}" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="gc-time-to">To Time</label>
+      <input type="time" id="gc-time-to" name="time_to" value="{{ time_to }}" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="gc-q">Search Employee</label>
+      <input type="text" id="gc-q" name="q" value="{{ q }}" placeholder="Name or code..." class="filter-input" style="width: 140px;">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="gc-contractor">Contractor</label>
+      <select id="gc-contractor" name="contractor" class="filter-input" style="max-width:200px;">
+        <option value="">All Contractors</option>
+        {% for c in distinct_contractors %}
+          <option value="{{ c }}" {% if c == contractor %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">🔍 Filter</button>
+    <a href="{% url 'group_captures' %}" class="btn btn-ghost">✕ Reset</a>
+    <a href="{% url 'export_group_captures_xlsx' %}?date={{ filter_date|date:'Y-m-d' }}" class="btn" style="background:#059669;color:white;border-color:#047857;margin-left:auto;">
+      📊 Export Roll-Up (Excel)
+    </a>
+  </form>
+
+  {% if captures %}
+  <div class="groups-grid" id="groups-grid">
+    {% for capture in captures %}
+    <div class="group-card" id="gc-{{ capture.id }}"
+         onclick="openModal('{% if capture.snapshot_image %}{{ capture.snapshot_image.url }}{% endif %}','{{ capture.captured_at|date:"d M Y, H:i:s" }}','{{ capture.camera.name|default:"Unknown Camera" }}',{{ capture.face_count }},{{ capture.recognized_count }})">
+      <div class="group-photo-wrap">
+        {% if capture.snapshot_image %}
+        <img src="{{ capture.snapshot_image.url }}" alt="Group capture {{ capture.captured_at|date:'H:i:s' }}" loading="lazy">
+        {% else %}
+        <div class="group-photo-placeholder">📷</div>
+        {% endif %}
+        <div class="photo-overlay">
+          <span class="badge badge-purple">👥 {{ capture.face_count }} face{{ capture.face_count|pluralize }}</span>
+          {% if capture.recognized_count > 0 %}<span class="badge badge-green">✓ {{ capture.recognized_count }} known</span>{% endif %}
+        </div>
+        <div class="group-time-bar">
+          <span class="group-time-text">{{ capture.captured_at|date:"H:i:s" }}</span>
+          <span class="group-cam-text">📹 {{ capture.camera.name|default:"—" }}</span>
+        </div>
+      </div>
+      <div class="group-body">
+        <div class="group-members-label">Identified Members</div>
+        <div class="member-chips">
+          {% for detail in capture.member_details %}
+          {% if detail.emp_code %}
+          <div class="member-chip">
+            <div class="member-avatar-ph">👤</div>
+            <span class="member-name">{{ detail.name }}</span>
+            <span class="member-sim">{{ detail.similarity|floatformat:2 }}</span>
+          </div>
+          {% else %}
+          <div class="member-chip unknown">
+            <div class="member-avatar-ph">👤</div>
+            <span class="member-name">Unknown</span>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">👥</div>
+    <div class="empty-title">No Group Captures Yet</div>
+    <div class="empty-sub">
+      Group captures are automatically saved when 2 or more faces<br>
+      are detected in the same camera frame.<br><br>
+      Make sure the <strong>camera worker</strong> is running and employees are in frame together.
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="modal-backdrop" id="photo-modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModal()" id="modal-close-btn">✕</button>
+      <div class="modal-img-wrap"><img id="modal-img" src="" alt="Group capture"></div>
+      <div class="modal-footer">
+        <div class="modal-meta" id="modal-meta"></div>
+        <a id="modal-download" href="#" download class="btn btn-ghost" style="font-size:12px;">⬇ Download</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(imgUrl, time, cam, faces, recognized) {
+    if (!imgUrl) return;
+    document.getElementById('modal-img').src = imgUrl;
+    document.getElementById('modal-download').href = imgUrl;
+    document.getElementById('modal-meta').textContent =
+      '📅 ' + time + '  •  📹 ' + cam + '  •  👥 ' + faces + ' faces  •  ✓ ' + recognized + ' recognized';
+    document.getElementById('photo-modal').classList.add('open');
+  }
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('photo-modal') || e.target === document.getElementById('modal-close-btn')) {
+      document.getElementById('photo-modal').classList.remove('open');
+    }
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  // Auto-refresh only while viewing "today" so a stale historical date never reloads under you.
+  setInterval(function () {
+    var u = new URL(window.location.href);
+    var today = new Date().toISOString().split('T')[0];
+    var d = u.searchParams.get('date') || today;
+    if (d === today) window.location.reload();
+  }, 30000);
+</script>
+{% endblock %}

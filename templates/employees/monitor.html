@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Live Monitor — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Enterprise Live Monitor — real-time camera health & recognition event feed{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/monitor.css' %}">
+{% endblock %}
+
+{% block page_title %}◉ Live System Monitor{% endblock %}
+{% block page_subtitle %}Real-time camera health &amp; recognition event feed{% endblock %}
+
+{% block topbar_actions %}
+  <div class="live-indicator"><div class="live-dot"></div>LIVE</div>
+  <span class="monitor-clock" id="clock">--:--:--</span>
+{% endblock %}
+
+{% block content %}
+<div class="monitor-page-full">
+  <div class="monitor-grid">
+
+    <!-- Left: Camera Status Panel -->
+    <div class="mon-panel">
+      <div class="mon-panel-header">
+        <span>📹</span>
+        <span class="mon-panel-title">Camera Status</span>
+        <span class="mon-panel-count" id="camera-count">0 online</span>
+      </div>
+      <div class="mon-panel-body" id="camera-panel">
+        <div style="text-align:center;padding:40px;color:var(--text-secondary);font-size:12px;">Loading cameras…</div>
+      </div>
+    </div>
+
+    <!-- Center: Main Monitor -->
+    <div class="center-panel">
+      <div class="center-panel-inner">
+
+        <!-- System Metrics Row -->
+        <div class="metrics-row" id="metrics-row">
+          <div class="metric-tile">
+            <div class="metric-label">CPU</div>
+            <div class="metric-value" id="cpu-val" style="color:var(--accent);">—</div>
+            <div class="metric-bar-track"><div class="metric-bar" id="cpu-bar" style="background:var(--accent);width:0%"></div></div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">RAM</div>
+            <div class="metric-value" id="ram-val" style="color:var(--purple);">—</div>
+            <div class="metric-bar-track"><div class="metric-bar" id="ram-bar" style="background:var(--purple);width:0%"></div></div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">GPU</div>
+            <div class="metric-value" id="gpu-val" style="color:var(--cyan);">—</div>
+            <div class="metric-bar-track"><div class="metric-bar" id="gpu-bar" style="background:var(--cyan);width:0%"></div></div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">FAISS Index</div>
+            <div class="metric-value" id="index-val" style="color:var(--success);">—</div>
+            <div style="font-size:9px;color:var(--text-secondary);margin-top:2px;" id="index-sub">samples</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Queue</div>
+            <div class="metric-value" id="queue-val" style="color:var(--warning);">—</div>
+            <div style="font-size:9px;color:var(--text-secondary);margin-top:2px;">pending tasks</div>
+          </div>
+        </div>
+
+        <!-- Recognition Event Feed -->
+        <div class="event-feed-header">
+          <span class="label">🔴 Live Recognition Feed</span>
+          <span id="events-count" style="margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--text-secondary);"></span>
+        </div>
+        <div class="event-feed" id="event-feed">
+          <div style="text-align:center;padding:60px;color:var(--text-secondary);font-size:13px;font-style:italic;">
+            Waiting for recognition events…
+          </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <div class="status-item"><div class="status-dot" style="background:var(--success)"></div><span id="sb-db">DB: OK</span></div>
+          <div class="status-item"><div class="status-dot" style="background:var(--cyan)"></div><span id="sb-index">Index: loading</span></div>
+          <div class="status-item"><div class="status-dot" id="sb-celery-dot" style="background:var(--text-secondary)"></div><span id="sb-celery">Celery: unknown</span></div>
+          <div class="status-item" style="margin-left:auto;"><span id="sb-refresh">Refresh: —</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Right: FAISS Index Stats + Active Tracks -->
+    <div class="mon-panel">
+      <div class="mon-panel-header">
+        <span>🧠</span>
+        <span class="mon-panel-title">Recognition Engine</span>
+      </div>
+      <div class="mon-panel-body">
+
+        <!-- Index Stats -->
+        <div class="index-card">
+          <div class="index-title">FAISS Index</div>
+          <div class="index-stat-row"><span class="index-stat-label">Total Samples</span><span class="index-stat-value" id="idx-samples">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Employees</span><span class="index-stat-value" id="idx-employees">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Index Type</span><span class="index-stat-value" id="idx-type">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Version</span><span class="index-stat-value" id="idx-version">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Threshold</span><span class="index-stat-value" id="idx-threshold">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Liveness Backend</span><span class="index-stat-value" id="idx-liveness">—</span></div>
+        </div>
+
+        <!-- Today's Stats -->
+        <div class="index-card">
+          <div class="index-title">Today's Telemetry</div>
+          <div class="index-stat-row"><span class="index-stat-label">Frames Processed</span><span class="index-stat-value" id="tel-frames">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Faces Detected</span><span class="index-stat-value" id="tel-faces">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Recognized</span><span class="index-stat-value" style="color:var(--success)" id="tel-recognized">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Unknown</span><span class="index-stat-value" style="color:var(--danger)" id="tel-unknown">—</span></div>
+          <div class="index-stat-row"><span class="index-stat-label">Preprocessing</span><span class="index-stat-value" id="tel-preprocess">—</span></div>
+        </div>
+
+        <!-- Active Track IDs -->
+        <div class="index-card">
+          <div class="index-title">Active Tracks</div>
+          <div id="tracks-list" style="display:flex;flex-direction:column;gap:4px;">
+            <div style="font-size:11px;color:var(--text-secondary);text-align:center;padding:12px;">No active tracks</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /monitor-grid -->
+</div><!-- /monitor-page-full -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ═══════════════════════════════════════════════════
+   Enterprise Enterprise Live Monitor
+   Backend contract unchanged: polls the same two
+   endpoints (system_health_api, live_events_api) with
+   the same response shape — only the shell around this
+   page moved onto base.html.
+═══════════════════════════════════════════════════ */
+
+// Clock
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN', {hour12:false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Track event history (last 50)
+const eventHistory = [];
+const MAX_EVENTS = 50;
+
+// Poll system health
+async function pollHealth() {
+  try {
+    const resp = await fetch('/attendance/api/system-health/', { headers: {'X-Requested-With': 'XMLHttpRequest'} });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    updateMetrics(data);
+    updateIndex(data);
+    updateCameras(data.cameras || []);
+    document.getElementById('sb-refresh').textContent = `Refresh: ${new Date().toLocaleTimeString()}`;
+  } catch(e) {}
+}
+
+function updateMetrics(data) {
+  const sys = data.system || {};
+  const cpu = sys.cpu_percent ?? null;
+  const ram = sys.ram_percent ?? null;
+  const gpu = sys.gpu_percent ?? null;
+
+  if (cpu !== null) {
+    document.getElementById('cpu-val').textContent = `${Math.round(cpu)}%`;
+    document.getElementById('cpu-bar').style.width = `${cpu}%`;
+    document.getElementById('cpu-val').style.color = cpu > 80 ? 'var(--danger)' : cpu > 60 ? 'var(--warning)' : 'var(--accent)';
+  }
+  if (ram !== null) {
+    document.getElementById('ram-val').textContent = `${Math.round(ram)}%`;
+    document.getElementById('ram-bar').style.width = `${ram}%`;
+    document.getElementById('ram-val').style.color = ram > 85 ? 'var(--danger)' : 'var(--purple)';
+  }
+  if (gpu !== null) {
+    document.getElementById('gpu-val').textContent = `${Math.round(gpu)}%`;
+    document.getElementById('gpu-bar').style.width = `${gpu}%`;
+  } else {
+    document.getElementById('gpu-val').textContent = 'N/A';
+  }
+
+  const queue = data.celery_queue_depth ?? 0;
+  document.getElementById('queue-val').textContent = queue;
+  document.getElementById('queue-val').style.color = queue > 50 ? 'var(--danger)' : queue > 10 ? 'var(--warning)' : 'var(--success)';
+  document.getElementById('sb-celery').textContent = `Celery: ${data.celery_status || 'unknown'}`;
+  document.getElementById('sb-celery-dot').style.background = data.celery_status === 'ok' ? 'var(--success)' : 'var(--danger)';
+
+  const db = data.db_ok ? 'OK' : 'ERROR';
+  document.getElementById('sb-db').textContent = `DB: ${db}`;
+
+  // Telemetry
+  const tel = data.telemetry || {};
+  document.getElementById('tel-frames').textContent = (tel.total_frames_processed || 0).toLocaleString();
+  document.getElementById('tel-faces').textContent = (tel.total_faces_detected || 0).toLocaleString();
+  document.getElementById('tel-recognized').textContent = (tel.total_faces_recognized || 0).toLocaleString();
+  document.getElementById('tel-unknown').textContent = (tel.total_faces_unknown || 0).toLocaleString();
+  document.getElementById('tel-preprocess').textContent = (tel.preprocessing_applied || 0).toLocaleString();
+}
+
+function updateIndex(data) {
+  const idx = data.index || {};
+  const samples = idx.samples || 0;
+  const employees = idx.employees || 0;
+  const version = idx.version || 0;
+  const threshold = idx.threshold || '—';
+  const idxType = samples > 50000 ? 'IVFFlat' : 'FlatIP';
+  const liveness = data.liveness_backend || '—';
+
+  document.getElementById('idx-samples').textContent = samples.toLocaleString();
+  document.getElementById('idx-employees').textContent = employees.toLocaleString();
+  document.getElementById('idx-type').textContent = idxType;
+  document.getElementById('idx-version').textContent = `v${version}`;
+  document.getElementById('idx-threshold').textContent = threshold;
+  document.getElementById('idx-liveness').textContent = liveness;
+
+  document.getElementById('index-val').textContent = samples.toLocaleString();
+  document.getElementById('index-sub').textContent = `${employees} employees`;
+  document.getElementById('sb-index').textContent = `Index: ${samples} samples`;
+}
+
+function updateCameras(cameras) {
+  const panel = document.getElementById('camera-panel');
+  const online = cameras.filter(c => c.status === 'OK').length;
+  document.getElementById('camera-count').textContent = `${online}/${cameras.length} online`;
+
+  if (cameras.length === 0) {
+    panel.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary);font-size:12px;">No cameras configured</div>';
+    return;
+  }
+
+  panel.innerHTML = cameras.map(cam => {
+    const stateClass = cam.status === 'OK' ? 'online' : cam.is_frozen ? 'frozen' : 'offline';
+    const heartbeat = cam.last_heartbeat ? new Date(cam.last_heartbeat).toLocaleTimeString() : '—';
+    return `
+      <div class="cam-item ${stateClass}">
+        <div class="cam-item-header">
+          <div class="cam-status-dot ${stateClass}"></div>
+          <div class="cam-name">${cam.name}</div>
+          <span style="font-size:9px;font-weight:800;font-family:var(--mono);
+            color:${stateClass === 'online' ? 'var(--success)' : stateClass === 'frozen' ? 'var(--warning)' : 'var(--danger)'};
+            background:${stateClass === 'online' ? 'var(--success-bg)' : stateClass === 'frozen' ? 'var(--warning-bg)' : 'var(--danger-bg)'};
+            padding:2px 6px;border-radius:4px;">
+            ${stateClass.toUpperCase()}
+          </span>
+        </div>
+        <div class="cam-loc">${cam.location || '—'} · ${cam.direction || ''}</div>
+        <div class="cam-metrics">
+          <div class="cam-metric"><div class="cam-metric-label">FPS</div><div class="cam-metric-value">${cam.fps || '—'}</div></div>
+          <div class="cam-metric"><div class="cam-metric-label">Recognized</div><div class="cam-metric-value" style="color:var(--success)">${cam.recognized_today || 0}</div></div>
+          <div class="cam-metric"><div class="cam-metric-label">Heartbeat</div><div class="cam-metric-value">${heartbeat}</div></div>
+          <div class="cam-metric"><div class="cam-metric-label">Unknown</div><div class="cam-metric-value" style="color:var(--danger)">${cam.unknown_today || 0}</div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Poll live events
+async function pollEvents() {
+  try {
+    const resp = await fetch('/attendance/api/live-events/', { headers: {'X-Requested-With': 'XMLHttpRequest'} });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    renderEvents(data.events || []);
+    renderTracks(data.active_tracks || []);
+  } catch(e) {}
+}
+
+function renderEvents(events) {
+  if (!events.length) return;
+  const feed = document.getElementById('event-feed');
+
+  // Only add new events we haven't seen
+  const existingIds = new Set(eventHistory.map(e => e.id));
+  const newEvents = events.filter(e => !existingIds.has(e.id));
+
+  if (newEvents.length > 0) {
+    // Remove placeholder if present
+    const placeholder = feed.querySelector('div[style*="italic"]');
+    if (placeholder) placeholder.remove();
+  }
+
+  newEvents.forEach(event => {
+    eventHistory.unshift(event);
+    if (eventHistory.length > MAX_EVENTS) eventHistory.pop();
+
+    const isConfirmed = event.is_recognized && event.emp_code;
+    const isSpoof = event.is_flagged_spoof;
+    const typeClass = isSpoof ? 'spoof' : isConfirmed ? 'confirmed' : 'unknown';
+    const badgeClass = event.direction === 'IN' ? 'badge-in' : event.direction === 'OUT' ? 'badge-out' : 'badge-unk';
+    const badgeText = event.direction || 'UNK';
+
+    const el = document.createElement('div');
+    el.className = `event-item ${typeClass}`;
+    el.innerHTML = `
+      ${event.snapshot_url
+        ? `<img src="${event.snapshot_url}" class="event-thumb" alt="" onerror="this.onerror=null; this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+           <div class="event-thumb-placeholder" style="display:none">${isConfirmed ? (event.emp_name || '?')[0].toUpperCase() : '?'}</div>`
+        : `<div class="event-thumb-placeholder">${isConfirmed ? (event.emp_name || '?')[0].toUpperCase() : '?'}</div>`
+      }
+      <div class="event-body">
+        <div class="event-name">${isConfirmed ? (event.emp_name || event.emp_code) : 'Unknown Person'}</div>
+        <div class="event-meta">${event.emp_code || '—'} · ${event.camera_name || '—'} · ${(event.similarity || 0).toFixed(3)}</div>
+      </div>
+      <span class="event-badge ${badgeClass}">${badgeText}</span>
+      <div class="event-time">${new Date(event.recognized_at || event.timestamp).toLocaleTimeString()}</div>
+    `;
+
+    feed.insertBefore(el, feed.firstChild);
+
+    // Keep feed at MAX_EVENTS
+    while (feed.children.length > MAX_EVENTS) {
+      feed.removeChild(feed.lastChild);
+    }
+  });
+
+  document.getElementById('events-count').textContent = `${eventHistory.length} events`;
+}
+
+function renderTracks(tracks) {
+  const list = document.getElementById('tracks-list');
+  if (!tracks.length) {
+    list.innerHTML = '<div style="font-size:11px;color:var(--text-secondary);text-align:center;padding:12px;">No active tracks</div>';
+    return;
+  }
+  list.innerHTML = tracks.map(t => `
+    <div class="track-item">
+      <span class="track-id">#${t.track_id}</span>
+      <span class="track-name">${t.emp_code || 'Unknown'}</span>
+      <span class="track-state ${t.state === 'CONFIRMED' ? 'track-confirmed' : 'track-tentative'}">${t.state}</span>
+    </div>
+  `).join('');
+}
+
+// Kick off polling
+pollHealth();
+pollEvents();
+setInterval(pollHealth, 5000);
+setInterval(pollEvents, 3000);
+</script>
+{% endblock %}

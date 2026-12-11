@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Daily In/Out — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Enterprise Daily In/Out — per-employee first-in / last-out summary{% endblock %}
+
+{% block page_title %}🕒 Daily In/Out{% endblock %}
+{% block page_subtitle %}First IN and last OUT per employee &mdash; {{ filter_date|date:"d M Y" }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="?export=csv&date={{ filter_date|date:'Y-m-d' }}&emp_code={{ emp_code }}&contractor={{ contractor|urlencode }}" class="btn btn-ghost">⬇ CSV</a>
+  <a href="{% url 'daily_inout_export_xlsx' %}?date={{ filter_date|date:'Y-m-d' }}&emp_code={{ emp_code }}&contractor={{ contractor|urlencode }}" class="btn btn-primary">📊 Export Excel</a>
+{% endblock %}
+
+{% block content %}
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Employees Seen</div>
+      <div class="stat-value" style="color:var(--accent)">{{ total_employees }}</div>
+      <div class="stat-sub">for {{ filter_date|date:"d M Y" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Still Checked In</div>
+      <div class="stat-value" style="color:var(--warning)">{{ still_in_count }}</div>
+      <div class="stat-sub">no OUT event yet</div>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <div class="filter-group">
+      <label class="filter-label" for="di-date">Date</label>
+      <input type="date" id="di-date" name="date" value="{{ filter_date|date:'Y-m-d' }}" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="di-emp">Employee</label>
+      <input type="text" id="di-emp" name="emp_code" value="{{ emp_code }}" placeholder="Name or code" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="di-contractor">Contractor</label>
+      <select id="di-contractor" name="contractor" class="filter-input" style="max-width:200px;">
+        <option value="">All Contractors</option>
+        {% for c in distinct_contractors %}
+          <option value="{{ c }}" {% if c == contractor %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">🔍 Filter</button>
+    <a href="{% url 'daily_inout' %}" class="btn btn-ghost">✕ Reset</a>
+  </form>
+
+  {% if rows %}
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Contractor</th>
+          <th>IN Checkpoints</th>
+          <th>Last OUT</th>
+          <th>Hours</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <div class="emp-name">{{ r.employee.name }}</div>
+            <div class="emp-code">{{ r.employee.emp_code }}{% if r.employee.department %} &middot; {{ r.employee.department.name }}{% endif %}</div>
+          </td>
+          <td>
+            <div class="emp-name" style="font-size:13px;">{{ r.employee.contractor_name|default:"-" }}</div>
+          </td>
+          <td>
+            {% if r.in_events %}
+            {% for cam_name, ts in r.in_events %}
+            <div{% if not forloop.first %} style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)"{% endif %}>
+              {{ ts|date:"H:i:s" }}
+              <div class="cam-tag">📹 {{ cam_name }}</div>
+            </div>
+            {% endfor %}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if r.last_out %}
+            {{ r.last_out|date:"H:i:s" }}
+            <div class="cam-tag">📹 {{ r.last_out_camera|default:"—" }}</div>
+            {% else %}—{% endif %}
+          </td>
+          <td>{% if r.hours %}{{ r.hours|floatformat:2 }}h{% else %}—{% endif %}</td>
+          <td>
+            {% if r.first_in and r.last_out %}
+            <span class="pill pill-out">✓ Completed</span>
+            {% elif r.first_in %}
+            <span class="pill pill-open">● Still In</span>
+            {% else %}
+            <span class="pill pill-in">OUT only</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🕒</div>
+    <div class="empty-title">No Attendance Activity</div>
+    <div>No recognized IN/OUT events found for {{ filter_date|date:"d M Y" }}{% if emp_code %} matching "{{ emp_code }}"{% endif %}.</div>
+  </div>
+  {% endif %}
+{% endblock %}

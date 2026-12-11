@@ -1,0 +1,45 @@
+/* ============================================================
+   Group Captures — page-specific styles (not shared elsewhere).
+   Everything shared (stat cards, filter bar, empty state) lives
+   in components.css.
+   ============================================================ */
+
+.groups-grid { display: flex; flex-direction: column; gap: 16px; }
+.group-card { background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: var(--transition); cursor: pointer; display: flex; flex-direction: row; align-items: stretch; }
+.group-card:hover { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple), var(--shadow-lg); transform: translateY(-2px); }
+.group-photo-wrap { position: relative; background: #000; overflow: hidden; flex: 0 0 260px; width: 260px; aspect-ratio: 4/3; }
+.group-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.group-card:hover .group-photo-wrap img { transform: scale(1.03); }
+.group-photo-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#1e293b 0%,#0f172a 100%); font-size: 48px; color: var(--text-muted); }
+.photo-overlay { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; flex-direction: column; align-items: flex-end; }
+.group-time-bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 8px 12px; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%); display: flex; align-items: center; justify-content: space-between; }
+.group-time-text { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.9); }
+.group-cam-text { font-size: 11px; color: rgba(255,255,255,0.6); }
+.group-body { padding: 16px; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.group-members-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+.member-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.member-chip { display: inline-flex; align-items: center; gap: 7px; background: var(--bg-input); border: 1px solid var(--border-bright); border-radius: 30px; padding: 5px 12px 5px 6px; font-size: 12.5px; transition: var(--transition); }
+.member-chip:hover { border-color: var(--purple); background: var(--purple-bg); }
+.member-chip.unknown { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.05); }
+.member-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--bg-surface); }
+.member-avatar-ph { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-surface); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.member-name { font-weight: 500; color: var(--text-primary); }
+.member-chip.unknown .member-name { color: var(--warning); }
+.member-sim { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+
+@media (max-width: 768px) {
+  .group-card { flex-direction: column; }
+  .group-photo-wrap { width: 100%; flex-basis: auto; }
+  .groups-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Lightbox modal ──────────────────────────────────────── */
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
+.modal-backdrop.open { display: flex; }
+.modal-content { position: relative; max-width: min(90vw,1200px); max-height: 90vh; border-radius: var(--radius); overflow: hidden; background: var(--bg-card-solid); border: 1px solid var(--border-bright); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
+.modal-img-wrap { overflow: hidden; flex: 1; }
+.modal-img-wrap img { width: 100%; height: auto; max-height: calc(90vh - 80px); object-fit: contain; display: block; }
+.modal-footer { padding: 14px 20px; background: var(--bg-card-solid); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-meta { font-size: 13px; color: var(--text-secondary); }
+.modal-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); }
+.modal-close:hover { background: var(--danger); }

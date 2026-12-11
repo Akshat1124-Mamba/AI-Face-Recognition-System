@@ -1,0 +1,80 @@
+{% load i18n %}
+
+<div class="form-group multi-contractor-filter-container" style="min-width: 280px; max-width: 440px; margin-bottom: 0; display: inline-flex; align-items: center; vertical-align: middle;">
+    <select class="form-control select2-multi-contractor" 
+            name="{{ field_name }}" 
+            multiple="multiple" 
+            data-placeholder="Filter by contractor(s)..." 
+            style="width: 100%;">
+        {% for choice in choices %}
+            {% if choice.value %}
+                <option value="{{ choice.value }}" {% if choice.selected %}selected{% endif %}>
+                    {{ choice.display }}
+                </option>
+            {% endif %}
+        {% endfor %}
+    </select>
+</div>
+
+<style>
+.multi-contractor-filter-container .select2-container {
+    min-width: 260px;
+    width: 100% !important;
+}
+.multi-contractor-filter-container .select2-container--default .select2-selection--multiple {
+    min-height: 38px;
+    border-radius: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 2px 6px;
+}
+.multi-contractor-filter-container .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: #0284c7 !important;
+    border: 1px solid #0369a1 !important;
+    color: #ffffff !important;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 3px;
+    margin-bottom: 3px;
+}
+.multi-contractor-filter-container .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: #ffffff !important;
+    margin-right: 6px;
+    font-weight: bold;
+}
+.multi-contractor-filter-container .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+    color: #fca5a5 !important;
+}
+.multi-contractor-filter-container .select2-container--default .select2-search--inline .select2-search__field {
+    margin-top: 4px;
+    height: 24px;
+}
+</style>
+
+<script>
+(function() {
+    function initMultiContractorSelect() {
+        if (window.jQuery && jQuery.fn.select2) {
+            var $elem = jQuery('.select2-multi-contractor');
+            if ($elem.length && !$elem.hasClass('select2-hidden-accessible')) {
+                $elem.select2({
+                    placeholder: "Filter by contractor(s)...",
+                    allowClear: true,
+                    closeOnSelect: false,
+                    width: '100%'
+                });
+            }
+        } else {
+            setTimeout(initMultiContractorSelect, 50);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initMultiContractorSelect);
+    } else {
+        initMultiContractorSelect();
+    }
+})();
+</script>

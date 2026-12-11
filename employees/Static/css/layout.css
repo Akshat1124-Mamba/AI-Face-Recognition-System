@@ -1,0 +1,131 @@
+/* ============================================================
+   Enterprise Application Shell — sidebar, topbar, command palette.
+   This is the ONE copy of the shell; every page includes
+   components/sidebar.html inside base.html instead of pasting
+   its own copy of this markup + CSS.
+   ============================================================ */
+
+.app-app { display: flex; min-height: 100vh; width: 100%; }
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.app-sidebar {
+  width: 224px; flex-shrink: 0; background: #10151f; border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+  transition: width 0.15s ease; z-index: 500; font-family: 'Inter', system-ui, sans-serif;
+}
+.app-sidebar.collapsed { width: 60px; }
+.app-sidebar-brand {
+  height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;
+  font-size: 14px; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; color: #e7ebf3;
+}
+.app-sidebar-brand-badge {
+  background: #3b82f6; color: #fff; font-size: 9.5px; font-weight: 800;
+  padding: 2px 7px; border-radius: 999px; letter-spacing: 0.5px; flex-shrink: 0;
+}
+.app-sidebar.collapsed .app-sidebar-brand-text, .app-sidebar.collapsed .app-sidebar-brand-badge { display: none; }
+.app-sidebar-toggle {
+  position: absolute; top: 14px; right: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: #171e2c; border: 1px solid rgba(255,255,255,0.08); color: #7c8aa5;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; z-index: 520;
+}
+.app-sidebar-toggle:hover { color: #e7ebf3; border-color: #3b82f6; }
+.app-sidebar-search {
+  margin: 12px; padding: 7px 10px; border-radius: 7px; background: #131926;
+  border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: 12px; color: #4d5972; transition: border-color 0.15s;
+}
+.app-sidebar-search:hover { border-color: #3b82f6; color: #7c8aa5; }
+.app-sidebar-search kbd {
+  margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  background: #10151f; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 1px 5px; color: #4d5972;
+}
+.app-sidebar.collapsed .app-sidebar-search span, .app-sidebar.collapsed .app-sidebar-search kbd { display: none; }
+.app-sidebar-section-label {
+  font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+  color: #4d5972; padding: 14px 16px 6px;
+}
+.app-sidebar.collapsed .app-sidebar-section-label { display: none; }
+.app-sidebar-nav { flex: 1; overflow-y: auto; padding-bottom: 12px; }
+.app-sidebar-link {
+  display: flex; align-items: center; gap: 10px; padding: 8px 16px; margin: 1px 8px; border-radius: 7px;
+  font-size: 12.5px; font-weight: 500; color: #7c8aa5; text-decoration: none; white-space: nowrap; overflow: hidden;
+  border: 1px solid transparent;
+}
+.app-sidebar-link .ico { flex-shrink: 0; font-size: 14px; width: 16px; text-align: center; }
+.app-sidebar-link:hover { background: #171e2c; color: #e7ebf3; }
+.app-sidebar-link.active { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.app-sidebar.collapsed .app-sidebar-link span.label { display: none; }
+.app-sidebar.collapsed .app-sidebar-link { justify-content: center; padding: 8px 0; margin: 1px 8px; }
+.app-sidebar-footer {
+  border-top: 1px solid rgba(255,255,255,0.08); padding: 10px 16px; font-size: 10.5px;
+  color: #4d5972; font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden;
+}
+.app-sidebar.collapsed .app-sidebar-footer { display: none; }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* ── Topbar ──────────────────────────────────────────────── */
+.topbar {
+  height: var(--topbar-height); background: var(--glass-bg); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 50;
+}
+.topbar-title {
+  font-size: 18px; font-weight: 700;
+  background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.topbar-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.page-body { padding: 28px; }
+
+/* ── Command palette (Ctrl/Cmd+K) ───────────────────────────── */
+.app-cmdk-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(5,7,12,0.6); z-index: 9998;
+  align-items: flex-start; justify-content: center; padding-top: 12vh; backdrop-filter: blur(2px);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.app-cmdk-overlay.open { display: flex; }
+.app-cmdk-box {
+  width: 560px; max-width: 90vw; background: #131926; border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; box-shadow: 0 30px 70px rgba(0,0,0,0.55); overflow: hidden;
+}
+.app-cmdk-input-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.app-cmdk-input-row .ico { color: #4d5972; font-size: 14px; }
+.app-cmdk-input { flex: 1; background: transparent; border: none; outline: none; color: #e7ebf3; font-family: inherit; font-size: 14px; }
+.app-cmdk-input::placeholder { color: #4d5972; }
+.app-cmdk-esc { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: #4d5972; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 1px 5px; }
+.app-cmdk-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+.app-cmdk-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; font-size: 13px; color: #7c8aa5; text-decoration: none; cursor: pointer; }
+.app-cmdk-item .ico { width: 16px; text-align: center; font-size: 13px; }
+.app-cmdk-item .grp { margin-left: auto; font-size: 10px; color: #4d5972; font-family: 'JetBrains Mono', monospace; }
+.app-cmdk-item:hover, .app-cmdk-item.sel { background: #171e2c; color: #e7ebf3; }
+.app-cmdk-empty { padding: 24px; text-align: center; color: #4d5972; font-size: 12.5px; }
+
+@media (max-width: 768px) {
+  .app-sidebar { position: fixed; left: 0; height: 100vh; z-index: 900; }
+}
+
+@media print {
+  .app-sidebar, #appSidebar, .app-sidebar-toggle, .topbar, .app-cmdk-overlay, .theme-toggle, #theme-btn {
+    display: none !important;
+  }
+  .app-app {
+    display: block !important;
+    min-height: auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .app-main {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .page-body {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
+

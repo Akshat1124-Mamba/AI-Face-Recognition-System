@@ -1,0 +1,61 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    let autoRefreshKey = 'attendance_log_autorefresh';
+    let isAutoRefresh = localStorage.getItem(autoRefreshKey) !== 'false';
+    
+    // Add auto-refresh toggle to object-tools or header
+    let container = document.querySelector('.object-tools') || document.querySelector('#content h1');
+    if (container) {
+      let btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'button';
+      btn.style.marginLeft = '15px';
+      btn.style.padding = '6px 12px';
+      btn.style.borderRadius = '4px';
+      btn.style.fontWeight = 'bold';
+      btn.style.cursor = 'pointer';
+      
+      function updateBtn() {
+        if (isAutoRefresh) {
+          btn.innerHTML = '⏱️ Auto-Refresh: ON (5s)';
+          btn.style.backgroundColor = '#28a745';
+          btn.style.color = '#ffffff';
+          btn.style.border = 'none';
+        } else {
+          btn.innerHTML = '⏱️ Auto-Refresh: OFF';
+          btn.style.backgroundColor = '#6c757d';
+          btn.style.color = '#ffffff';
+          btn.style.border = 'none';
+        }
+      }
+      
+      btn.addEventListener('click', function() {
+        isAutoRefresh = !isAutoRefresh;
+        localStorage.setItem(autoRefreshKey, isAutoRefresh ? 'true' : 'false');
+        updateBtn();
+        if (isAutoRefresh) {
+          location.reload();
+        }
+      });
+      
+      updateBtn();
+      container.appendChild(btn);
+    }
+    
+    if (isAutoRefresh) {
+      setTimeout(function() {
+        // Reload only if user is not selecting checkboxes
+        let anyChecked = document.querySelectorAll('input.action-select:checked').length > 0;
+        if (!anyChecked) {
+          location.reload();
+        }
+      }, 5000);
+    }
+  });
+</script>
+{% endblock %}

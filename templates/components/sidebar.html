@@ -1,0 +1,55 @@
+{% comment %}
+  Reusable sidebar. Include with: {% include "components/sidebar.html" %}
+  Requires the view to pass `active_page` in its context, one of:
+  dashboard | enroll | monitor | groups | daily | health
+  (Falls back to no active highlight if omitted — never errors.)
+{% endcomment %}
+<aside class="app-sidebar" id="appSidebar">
+  <div class="app-sidebar-toggle" id="appSidebarToggle" title="Collapse sidebar">‹</div>
+  <div class="app-sidebar-brand">
+    <span class="app-sidebar-brand-badge">AI</span>
+    <span class="app-sidebar-brand-text">Enterprise Enterprise</span>
+  </div>
+  <div class="app-sidebar-search" id="appSidebarSearch">
+    <span>🔍</span><span>Quick search…</span><kbd>Ctrl K</kbd>
+  </div>
+  <div class="app-sidebar-section-label">Workspace</div>
+  <nav class="app-sidebar-nav">
+    <a href="{% url 'attendance_dashboard' %}" class="app-sidebar-link{% if active_page == 'dashboard' %} active{% endif %}"><span class="ico">▣</span><span class="label">Command Center</span></a>
+    <a href="{% url 'enroll_employee' %}" class="app-sidebar-link{% if active_page == 'enroll' %} active{% endif %}"><span class="ico">＋</span><span class="label">Enroll Employee</span></a>
+    <a href="{% url 'live_monitor' %}" class="app-sidebar-link{% if active_page == 'monitor' %} active{% endif %}"><span class="ico">◉</span><span class="label">Live Monitor</span></a>
+    <a href="{% url 'group_captures' %}" class="app-sidebar-link{% if active_page == 'groups' %} active{% endif %}"><span class="ico">👥</span><span class="label">Group Captures</span></a>
+    <a href="{% url 'daily_inout' %}" class="app-sidebar-link{% if active_page == 'daily' %} active{% endif %}"><span class="ico">⏱</span><span class="label">Daily In/Out</span></a>
+    <a href="{% url 'attendance_management' %}" class="app-sidebar-link{% if active_page == 'management' %} active{% endif %}"><span class="ico">📋</span><span class="label">Attendance Mgmt</span></a>
+    <a href="/admin/employees/attendancelog/" class="app-sidebar-link"><span class="ico">☰</span><span class="label">Admin Logs</span></a>
+    <a href="{% url 'health_check' %}" class="app-sidebar-link{% if active_page == 'health' %} active{% endif %}"><span class="ico">♥</span><span class="label">System Health</span></a>
+    <a href="/admin/" class="app-sidebar-link"><span class="ico">⚙</span><span class="label">Django Admin</span></a>
+    <a href="{% url 'ai_vs_legacy' %}" class="app-sidebar-link{% if active_page == 'ai_vs_legacy' %} active{% endif %}"><span class="ico">⚖️</span><span class="label">AI vs Legacy</span></a>
+  </nav>
+  <div class="app-sidebar-footer">{{ request.user.username|default:"operator" }} · v3</div>
+</aside>
+
+<div class="app-cmdk-overlay" id="appCmdkOverlay">
+  <div class="app-cmdk-box">
+    <div class="app-cmdk-input-row">
+      <span class="ico">🔍</span>
+      <input type="text" class="app-cmdk-input" id="appCmdkInput" placeholder="Jump to a page…" autocomplete="off">
+      <span class="app-cmdk-esc">ESC</span>
+    </div>
+    <div class="app-cmdk-list" id="appCmdkList"></div>
+  </div>
+</div>
+<script>
+  window.APP_NAV_ITEMS = [
+    { label: 'Command Center', ico: '▣', group: 'Page', href: '{% url "attendance_dashboard" %}' },
+    { label: 'Enroll Employee', ico: '＋', group: 'Page', href: '{% url "enroll_employee" %}' },
+    { label: 'Live Monitor', ico: '◉', group: 'Page', href: '{% url "live_monitor" %}' },
+    { label: 'Group Captures', ico: '👥', group: 'Page', href: '{% url "group_captures" %}' },
+    { label: 'Daily In/Out', ico: '⏱', group: 'Page', href: '{% url "daily_inout" %}' },
+    { label: 'Attendance Mgmt', ico: '📋', group: 'Page', href: '{% url "attendance_management" %}' },
+    { label: 'Admin Logs', ico: '☰', group: 'Page', href: '/admin/employees/attendancelog/' },
+    { label: 'System Health', ico: '♥', group: 'Page', href: '{% url "health_check" %}' },
+    { label: 'Django Admin', ico: '⚙', group: 'Page', href: '/admin/' },
+    { label: 'AI vs Legacy', ico: '⚖️', group: 'Page', href: '{% url "ai_vs_legacy" %}' },
+  ];
+</script>

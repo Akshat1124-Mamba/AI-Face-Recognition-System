@@ -1,0 +1,352 @@
+# ──────────────────────────────────────────────────────────────────────────
+# Enterprise Enterprise Attendance — Kubernetes Manifests (Phase 4)
+# Deploy with: kubectl apply -f deploy/kubernetes/
+# ──────────────────────────────────────────────────────────────────────────
+# IMPORTANT: Fill in all <REPLACE_ME> placeholders before deploying.
+# Use sealed-secrets or external-secrets-operator to manage sensitive values.
+# ──────────────────────────────────────────────────────────────────────────
+
+---
+# ══ Namespace ═════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app-attendance
+  labels:
+    app.kubernetes.io/name: app-attendance
+
+---
+# ══ ConfigMap — non-secret configuration ══════════════════════════════════
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: app-attendance
+data:
+  DB_ENGINE: postgres
+  DB_NAME: face_attendance
+  DB_USER: face_attendance
+  DB_HOST: app-postgres-svc
+  DB_PORT: "5432"
+  DJANGO_DEBUG: "False"
+  DJANGO_ALLOWED_HOSTS: "yourdomain.com,www.yourdomain.com"
+  FACE_SIMILARITY_THRESHOLD: "0.65"
+  FACE_VOTE_REQUIRED: "3"
+  FACE_VOTE_WINDOW: "5"
+  CELERY_WORKER_CONCURRENCY: "4"
+
+---
+# ══ Secret template (fill before applying!) ═══════════════════════════════
+# Replace <BASE64_VALUE> with: echo -n 'actual-value' | base64
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret
+  namespace: app-attendance
+type: Opaque
+data:
+  DJANGO_SECRET_KEY: <BASE64_DJANGO_SECRET_KEY>
+  DB_PASSWORD: <BASE64_DB_PASSWORD>
+  REDIS_URL: <BASE64_REDIS_URL>   # e.g. cmVkaXM6Ly9sb2NhbGhvc3Q6NjM3OS8w
+
+---
+# ══ PersistentVolumeClaims ════════════════════════════════════════════════
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-media-pvc
+  namespace: app-attendance
+spec:
+  accessModes: [ReadWriteMany]      # RWX required for multi-pod media access
+  storageClassName: standard        # Replace with your StorageClass (e.g. efs-sc for AWS)
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-logs-pvc
+  namespace: app-attendance
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+# ══ Web Deployment (Django + Gunicorn) ════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: Attendance-Web
+  namespace: app-attendance
+  labels:
+    app: Attendance-Web
+    component: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: Attendance-Web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: Attendance-Web
+    spec:
+      containers:
+      - name: web
+        image: your-registry/app-attendance:latest  # Replace with your registry
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secret
+        volumeMounts:
+        - name: media
+          mountPath: /app/media
+        - name: logs
+          mountPath: /app/logs
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /health/
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 15
+      volumes:
+      - name: media
+        persistentVolumeClaim:
+          claimName: app-media-pvc
+      - name: logs
+        persistentVolumeClaim:
+          claimName: app-logs-pvc
+
+---
+# ══ Web Service ═══════════════════════════════════════════════════════════
+apiVersion: v1
+kind: Service
+metadata:
+  name: Attendance-Web-svc
+  namespace: app-attendance
+spec:
+  selector:
+    app: Attendance-Web
+  ports:
+  - port: 8000
+    targetPort: 8000
+
+---
+# ══ Horizontal Pod Autoscaler ═════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: Attendance-Web-hpa
+  namespace: app-attendance
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: Attendance-Web
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 60
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 75
+
+---
+# ══ Celery Worker Deployment ══════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-celery-worker
+  namespace: app-attendance
+  labels:
+    app: app-celery-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app-celery-worker
+  template:
+    metadata:
+      labels:
+        app: app-celery-worker
+    spec:
+      containers:
+      - name: celery-worker
+        image: your-registry/app-attendance:latest
+        command: ["celery", "-A", "attendance_system", "worker", "--loglevel=info", "--concurrency=4"]
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secret
+        volumeMounts:
+        - name: media
+          mountPath: /app/media
+        - name: logs
+          mountPath: /app/logs
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "4000m"
+      volumes:
+      - name: media
+        persistentVolumeClaim:
+          claimName: app-media-pvc
+      - name: logs
+        persistentVolumeClaim:
+          claimName: app-logs-pvc
+
+---
+# ══ Celery Beat (exactly 1 replica — scheduler) ═══════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-celery-beat
+  namespace: app-attendance
+spec:
+  replicas: 1         # CRITICAL: Never scale beat above 1
+  selector:
+    matchLabels:
+      app: app-celery-beat
+  template:
+    metadata:
+      labels:
+        app: app-celery-beat
+    spec:
+      containers:
+      - name: celery-beat
+        image: your-registry/app-attendance:latest
+        command: ["celery", "-A", "attendance_system", "beat", "--loglevel=info"]
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secret
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+---
+# ══ Camera Worker (DaemonSet — one per camera node) ════════════════════════
+# For multi-site deployments: run one camera-worker pod on each physical
+# node that has cameras attached. Uses host network for RTSP access.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: app-camera-worker
+  namespace: app-attendance
+spec:
+  selector:
+    matchLabels:
+      app: app-camera-worker
+  template:
+    metadata:
+      labels:
+        app: app-camera-worker
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        app-camera-node: "true"         # Only on nodes labeled for camera capture
+      containers:
+      - name: camera-worker
+        image: your-registry/app-attendance:latest
+        command: ["python", "manage.py", "watch_cameras"]
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secret
+        volumeMounts:
+        - name: media
+          mountPath: /app/media
+        - name: logs
+          mountPath: /app/logs
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "6Gi"
+            cpu: "4000m"
+      volumes:
+      - name: media
+        persistentVolumeClaim:
+          claimName: app-media-pvc
+      - name: logs
+        persistentVolumeClaim:
+          claimName: app-logs-pvc
+
+---
+# ══ Ingress (TLS termination via cert-manager) ════════════════════════════
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-ingress
+  namespace: app-attendance
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - yourdomain.com
+    secretName: app-tls-cert
+  rules:
+  - host: yourdomain.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: Attendance-Web-svc
+            port:
+              number: 8000

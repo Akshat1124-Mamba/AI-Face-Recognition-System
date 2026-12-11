@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block meta_description %}Enterprise AI Attendance & Access Intelligence{% endblock %}">
+  <title>{% block title %}Enterprise Enterprise{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'css/design-system.css' %}">
+  <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block extra_css %}{% endblock %}
+
+  <script>
+    /* Applied before paint so switching pages never flashes the wrong theme. */
+    (function () {
+      var saved = localStorage.getItem('app-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<div class="app-app">
+  {% include "components/sidebar.html" %}
+  {% block extra_nav_items %}{% endblock %}
+  <div class="app-main">
+    <main class="main-content" style="width:100%;">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+          <div class="topbar-sub">{% block page_subtitle %}{% endblock %}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          {% block topbar_actions %}{% endblock %}
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme" id="theme-btn">🌙</button>
+        </div>
+      </div>
+      <div class="page-body">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

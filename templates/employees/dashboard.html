@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Command Center — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Enterprise Enterprise AI — Real-time attendance & recognition command center{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/dashboard.css' %}">
+{% endblock %}
+
+{% block page_title %}▣ Attendance &amp; Recognition Overview{% endblock %}
+{% block page_subtitle %}{{ filter_date|date:"l, d F Y" }} · {{ total_count }} event{{ total_count|pluralize }} recorded{% endblock %}
+
+{% block topbar_actions %}
+  <span class="refresh-info" style="margin-right:6px;">
+    <span class="live-dot-sm" id="liveDot"></span>
+    <span id="liveLabel">Live</span> · next refresh <strong id="countdown" style="color:var(--success);">5</strong>s
+  </span>
+{% endblock %}
+
+{% block content %}
+
+  <!-- ══ System health strip (real DB/Redis/Celery/CPU/RAM/index checks) ══ -->
+  <div class="health-strip" id="healthStrip">
+    <div class="health-item"><span class="health-dot {% if system_health.db.ok %}ok{% else %}bad{% endif %}" id="hDotDb"></span>Database <strong id="hDb">{{ system_health.db.detail }}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item"><span class="health-dot {% if system_health.redis.ok %}ok{% else %}bad{% endif %}" id="hDotRedis"></span>Redis <strong id="hRedis">{{ system_health.redis.detail }}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item"><span class="health-dot {% if system_health.celery.ok %}ok{% else %}bad{% endif %}" id="hDotCelery"></span>Celery <strong id="hCelery">{{ system_health.celery.detail }}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item">CPU <strong id="hCpu">{% if system_health.cpu_percent is not None %}{{ system_health.cpu_percent }}%{% else %}n/a{% endif %}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item">RAM <strong id="hRam">{% if system_health.ram_percent is not None %}{{ system_health.ram_percent }}%{% else %}n/a{% endif %}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item">GPU <strong id="hGpu">{% if system_health.gpu.provider %}{{ system_health.gpu.provider }}{% else %}CPU-only{% endif %}</strong></div>
+    <span class="health-sep">/</span>
+    <div class="health-item">Recognition Index <strong id="hIndex">{{ system_health.recognition_index_size }} samples · {{ system_health.recognition_index_employees }} employees</strong></div>
+    <span class="updated" id="hUpdated">Checked just now</span>
+  </div>
+
+  <!-- ══ Attention banner — surfaces what needs a human, first ═══ -->
+  {% if unrecognized_count > 0 %}
+  <div class="attention-banner">
+    <span class="attention-icon">⚠</span>
+    <span class="attention-text">{{ unrecognized_count }} unrecognized capture{{ unrecognized_count|pluralize }} pending HR review
+      <span class="attention-sub">today, {{ filter_date|date:"d M Y" }}</span>
+    </span>
+    <a href="?date={{ filter_date|date:'Y-m-d' }}&amp;recognized=no" class="attention-action">Review queue →</a>
+  </div>
+  {% else %}
+  <div class="attention-banner calm">
+    <span class="attention-icon">✓</span>
+    <span class="attention-text">No unrecognized captures pending review
+      <span class="attention-sub">recognition queue is clear for today</span>
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- ══ KPI Ribbon — all real, DB/psutil/redis/celery backed ══════════ -->
+  <div class="kpi-ribbon" id="kpiRibbon">
+    <div class="kpi-card c-good">
+      <div class="kpi-label">Present Now</div>
+      <div class="kpi-value" id="kpiPresent">{{ present_count }}</div>
+      <div class="kpi-sub">last event today = IN</div>
+    </div>
+    <div class="kpi-card c-warn">
+      <div class="kpi-label">Outside</div>
+      <div class="kpi-value" id="kpiOutside">{{ outside_count }}</div>
+      <div class="kpi-sub">last event today = OUT</div>
+    </div>
+    <div class="kpi-card c-bad">
+      <div class="kpi-label">Unknown Queue</div>
+      <div class="kpi-value" id="kpiUnknown">{{ unrecognized_count }}</div>
+      <div class="kpi-sub">pending HR review</div>
+    </div>
+    <div class="kpi-card c-accent">
+      <div class="kpi-label">Attendance %</div>
+      <div class="kpi-value" id="kpiPct">{{ attendance_pct }}%</div>
+      <div class="kpi-sub"><span id="kpiPctSub">{{ present_count|add:outside_count }} / {{ total_active_employees }}</span> active employees</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiPctBar" style="width:{{ attendance_pct }}%;background:var(--accent);"></div></div>
+    </div>
+    <div class="kpi-card c-info">
+      <div class="kpi-label">Cameras Online</div>
+      <div class="kpi-value" id="kpiCams">{{ cameras_ok }}/{{ cameras_total }}</div>
+      <div class="kpi-sub">by last heartbeat status</div>
+    </div>
+    <div class="kpi-card c-accent">
+      <div class="kpi-label">CPU Load</div>
+      <div class="kpi-value" id="kpiCpu">{% if system_health.cpu_percent is not None %}{{ system_health.cpu_percent }}%{% else %}—{% endif %}</div>
+      <div class="kpi-sub">host process CPU, live</div>
+    </div>
+    <div class="kpi-card c-accent">
+      <div class="kpi-label">Memory</div>
+      <div class="kpi-value" id="kpiRam">{% if system_health.ram_percent is not None %}{{ system_health.ram_percent }}%{% else %}—{% endif %}</div>
+      <div class="kpi-sub">host RAM utilization</div>
+    </div>
+  </div>
+
+  <!-- ══ Secondary row: attendance split + per-camera health ═══════ -->
+  <div class="secondary-row">
+    <div class="panel-card">
+      <div class="panel-title">Today's Split</div>
+      <div class="split-wrap">
+        {% with total=present_count|add:outside_count|add:unrecognized_count %}
+        <svg viewBox="0 0 80 80" width="80" height="80" style="flex-shrink:0;">
+          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--border)" stroke-width="12"></circle>
+          {% if total > 0 %}
+          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--success)" stroke-width="12"
+            stroke-dasharray="{{ present_count|floatformat:0 }} 1000"
+            stroke-dashoffset="0" pathLength="{{ total }}"
+            transform="rotate(-90 40 40)"></circle>
+          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--warning)" stroke-width="12"
+            stroke-dasharray="{{ outside_count|floatformat:0 }} 1000"
+            pathLength="{{ total }}"
+            stroke-dashoffset="-{{ present_count }}" transform="rotate(-90 40 40)"></circle>
+          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--danger)" stroke-width="12"
+            stroke-dasharray="{{ unrecognized_count|floatformat:0 }} 1000"
+            pathLength="{{ total }}"
+            stroke-dashoffset="-{{ present_count|add:outside_count }}" transform="rotate(-90 40 40)"></circle>
+          {% endif %}
+          <text x="40" y="36" text-anchor="middle" fill="var(--text-primary)" font-size="16" font-weight="800" font-family="'JetBrains Mono', monospace">{{ total }}</text>
+          <text x="40" y="50" text-anchor="middle" fill="var(--text-muted)" font-size="7.5">events</text>
+        </svg>
+        {% endwith %}
+        <div class="split-legend">
+          <div class="split-row"><span class="split-dot" style="background:var(--success);"></span><span class="split-label">Present (IN)</span><span class="split-val">{{ present_count }}</span></div>
+          <div class="split-row"><span class="split-dot" style="background:var(--warning);"></span><span class="split-label">Outside (OUT)</span><span class="split-val">{{ outside_count }}</span></div>
+          <div class="split-row"><span class="split-dot" style="background:var(--danger);"></span><span class="split-label">Unrecognized</span><span class="split-val">{{ unrecognized_count }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">Camera Fleet <span style="font-family:var(--mono); font-weight:700; color:var(--text-primary);">{{ cameras_ok }}/{{ cameras_total }} online</span></div>
+      <div class="cam-grid">
+        {% for cam in cameras %}
+          <div class="cam-chip">
+            <span class="health-dot {% if cam.last_status == 'OK' %}ok{% else %}bad{% endif %}"></span>
+            <span class="cam-chip-name" title="{{ cam.name }}">{{ cam.name }}</span>
+            <span class="cam-chip-status">{{ cam.get_last_status_display }}</span>
+          </div>
+        {% empty %}
+          <div class="cam-empty">No active cameras configured.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Filters ══════════════════════════════════════════════════ -->
+  <form class="filter-bar" method="get" id="filterForm">
+    <div class="filter-group">
+      <label class="filter-label" for="db-date">Date</label>
+      <input type="date" id="db-date" name="date" class="filter-input" value="{{ filter_date|date:'Y-m-d' }}">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="db-emp">Employee Code / Name</label>
+      <input type="text" id="db-emp" name="emp_code" class="filter-input" placeholder="Search..." value="{{ emp_code }}">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="db-camera">Camera</label>
+      <select id="db-camera" name="camera" class="filter-select">
+        <option value="">All Cameras</option>
+        {% for cam in cameras %}
+          <option value="{{ cam.id }}" {% if camera_id == cam.id|stringformat:"i" %}selected{% endif %}>{{ cam.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="db-direction">Direction</label>
+      <select id="db-direction" name="direction" class="filter-select">
+        <option value="">All</option>
+        <option value="IN" {% if direction == "IN" %}selected{% endif %}>IN only</option>
+        <option value="OUT" {% if direction == "OUT" %}selected{% endif %}>OUT only</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="db-recognized">Status</label>
+      <select id="db-recognized" name="recognized" class="filter-select">
+        <option value="">All</option>
+        <option value="yes" {% if recognized_filter == "yes" %}selected{% endif %}>Recognized</option>
+        <option value="no" {% if recognized_filter == "no" %}selected{% endif %}>Unrecognized</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">🔍 Search</button>
+    <a href="{% url 'attendance_dashboard' %}" class="btn btn-ghost">✕ Reset</a>
+    <button type="submit" name="export" value="csv" class="btn btn-ghost" style="margin-left:auto;color:var(--success);border-color:var(--success-border);background:var(--success-bg);">⬇ Export CSV</button>
+  </form>
+
+  <!-- ══ Table ══════════════════════════════════════════════════ -->
+  <div class="table-card" style="max-height:none;">
+    <div class="table-toolbar">
+      <div class="table-toolbar-left">
+        <span class="table-title">Attendance Records</span>
+        <span class="record-pill">{{ logs|length }} of {{ total_count }}</span>
+      </div>
+      <div class="refresh-info">
+        <span class="live-dot-sm"></span>
+        KPI/health refresh every 5s · full table reload every 30s
+      </div>
+    </div>
+
+    <div class="table-scroll" style="max-height:calc(100vh - 460px); overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Employee</th>
+            <th>Branch</th>
+            <th>Direction</th>
+            <th>Camera</th>
+            <th>Time</th>
+            <th>Similarity</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>
+              {% if log.fallback_photo_url %}
+                <img src="{{ log.fallback_photo_url }}" class="snap-thumb" alt="Capture" title="Click to enlarge"
+                     onclick="openLightbox('{{ log.fallback_photo_url }}')" loading="lazy"
+                     onerror="this.onerror=null; this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                <div style="display:none;width:38px;height:38px;border-radius:6px;background:var(--bg-input);align-items:center;justify-content:center;font-size:16px;color:var(--text-muted);">—</div>
+              {% else %}
+                <div style="width:38px;height:38px;border-radius:6px;background:var(--bg-input);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text-muted);">—</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if log.employee %}
+                <div class="emp-row">
+                  {% with sample=log.employee.face_samples.first %}
+                    {% if sample and sample.image %}
+                      <img src="{{ sample.image.url }}" class="emp-avatar" alt="{{ log.employee.name }}" loading="lazy"
+                           onerror="this.onerror=null; this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                      <div class="emp-initials" style="display:none;background:hsl({{ log.employee.emp_code|slice:'-2:' }}{{ log.employee.id }}0, 55%, 42%);">
+                        {{ log.employee.name|first|upper }}
+                      </div>
+                    {% else %}
+                      <div class="emp-initials" style="background:hsl({{ log.employee.emp_code|slice:'-2:' }}{{ log.employee.id }}0, 55%, 42%);">
+                        {{ log.employee.name|first|upper }}
+                      </div>
+                    {% endif %}
+                  {% endwith %}
+                  <div>
+                    <div class="emp-name">{{ log.employee.name }}</div>
+                    <div class="emp-meta">{{ log.employee.emp_code }}</div>
+                  </div>
+                </div>
+              {% else %}
+                <div class="emp-row">
+                  {% if log.fallback_photo_url %}
+                    <img src="{{ log.fallback_photo_url }}" class="emp-avatar" style="border:1.5px solid var(--danger);cursor:pointer;"
+                         alt="Unknown person" onclick="openLightbox('{{ log.fallback_photo_url }}')" loading="lazy"
+                         onerror="this.onerror=null; this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                    <div class="emp-initials" style="display:none;background:var(--text-muted);">?</div>
+                  {% else %}
+                    <div class="emp-initials" style="background:var(--text-muted);">?</div>
+                  {% endif %}
+                  <div>
+                    <div class="emp-name" style="color:var(--danger);">Unknown Person</div>
+                    <div class="emp-meta" style="color:var(--danger);opacity:0.75;">Pending HR Review</div>
+                  </div>
+                </div>
+              {% endif %}
+            </td>
+            <td>
+              {% if log.employee and log.employee.branch %}
+                <div style="font-weight:600;font-size:12px;color:var(--text-primary);">{{ log.employee.branch.name }}</div>
+                {% if log.employee.department %}
+                  <div style="font-size:10.5px;color:var(--text-muted);">{{ log.employee.department.name }}</div>
+                {% endif %}
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if log.direction == 'IN' %}
+                <span class="badge badge-in">▶ IN</span>
+              {% elif log.direction == 'OUT' %}
+                <span class="badge badge-out">◀ OUT</span>
+              {% else %}
+                <span class="badge badge-pending">—</span>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-secondary);">{{ log.camera.name|default:"—" }}</td>
+            <td>
+              <div class="time-main">{{ log.effective_timestamp|date:"H:i:s" }}</div>
+              <div class="time-date">{{ log.effective_timestamp|date:"d M Y" }}</div>
+            </td>
+            <td>
+              {% if log.confidence_score is not None %}
+                {% with s=log.confidence_score %}
+                <div class="conf-wrap">
+                  <span class="conf-val" style="color:{% if s >= 0.70 %}var(--success){% elif s >= 0.55 %}var(--warning){% else %}var(--danger){% endif %};">
+                    {{ s|floatformat:2 }}
+                  </span>
+                  <div class="conf-bar">
+                    <div class="conf-fill" data-pct="{{ s|floatformat:2 }}"
+                      style="width:0%;background:{% if s >= 0.70 %}var(--success){% elif s >= 0.55 %}var(--warning){% else %}var(--danger){% endif %};"></div>
+                  </div>
+                </div>
+                {% endwith %}
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if log.is_flagged_spoof %}
+                <span class="badge badge-spoof">⚠ Spoof?</span>
+              {% elif log.is_recognized and log.employee %}
+                {% if log.confidence_score and log.confidence_score < 0.65 %}
+                  <span class="badge badge-low-conf">Low Confidence</span>
+                {% else %}
+                  <span class="badge badge-confirmed">✓ Confirmed</span>
+                {% endif %}
+              {% else %}
+                <span class="badge badge-unrecog">Needs Review</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8">
+              <div class="empty-state">
+                <div class="empty-icon">◌</div>
+                <div class="empty-title">No records found</div>
+                <div class="empty-sub">
+                  No attendance events for {{ filter_date|date:"d M Y" }}
+                  {% if emp_code %} matching "{{ emp_code }}"{% endif %}.
+                  Make sure <code>watch_cameras</code> is running.
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ Lightbox ══════════════════════════════════════════════════ -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <span class="lightbox-close" onclick="closeLightbox()">✕</span>
+    <img id="lightboxImg" src="" alt="Attendance Snapshot">
+  </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const METRICS_URL = "{% url 'dashboard_metrics_api' %}";
+  const KPI_POLL_SECONDS = 5;
+  const FULL_RELOAD_SECONDS = 30;
+
+  let secs = KPI_POLL_SECONDS;
+  const countdown = document.getElementById('countdown');
+  let elapsedSinceReload = 0;
+
+  function fmtHealth(dotId, ok) {
+    const el = document.getElementById(dotId);
+    if (el) { el.classList.toggle('ok', !!ok); el.classList.toggle('bad', !ok); }
+  }
+
+  async function pollMetrics() {
+    try {
+      const res = await fetch(METRICS_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!res.ok) throw new Error('metrics endpoint returned ' + res.status);
+      const data = await res.json();
+
+      // KPI ribbon
+      document.getElementById('kpiPresent').textContent = data.kpi.present;
+      document.getElementById('kpiOutside').textContent = data.kpi.outside;
+      document.getElementById('kpiUnknown').textContent = data.kpi.unknown_queue;
+      document.getElementById('kpiPct').textContent = data.kpi.attendance_pct + '%';
+      document.getElementById('kpiPctSub').textContent = (data.kpi.present + data.kpi.outside) + ' / ' + data.kpi.total_active_employees;
+      document.getElementById('kpiPctBar').style.width = data.kpi.attendance_pct + '%';
+      document.getElementById('kpiCams').textContent = data.kpi.cameras_ok + '/' + data.kpi.cameras_total;
+
+      // Health strip
+      document.getElementById('hDb').textContent = data.health.db.detail;
+      document.getElementById('hRedis').textContent = data.health.redis.detail;
+      document.getElementById('hCelery').textContent = data.health.celery.detail;
+      document.getElementById('hCpu').textContent = (data.health.cpu_percent ?? '—') + (data.health.cpu_percent !== null ? '%' : '');
+      document.getElementById('hRam').textContent = (data.health.ram_percent ?? '—') + (data.health.ram_percent !== null ? '%' : '');
+      document.getElementById('hGpu').textContent = data.health.gpu.provider || 'CPU-only';
+      document.getElementById('hIndex').textContent = data.health.recognition_index_size + ' samples · ' + data.health.recognition_index_employees + ' employees';
+      document.getElementById('kpiCpu').textContent = (data.health.cpu_percent ?? '—') + (data.health.cpu_percent !== null ? '%' : '');
+      document.getElementById('kpiRam').textContent = (data.health.ram_percent ?? '—') + (data.health.ram_percent !== null ? '%' : '');
+
+      fmtHealth('hDotDb', data.health.db.ok);
+      fmtHealth('hDotRedis', data.health.redis.ok);
+      fmtHealth('hDotCelery', data.health.celery.ok);
+
+      document.getElementById('hUpdated').textContent = 'Checked ' + new Date(data.timestamp).toLocaleTimeString();
+      document.getElementById('liveDot').classList.remove('bad');
+      document.getElementById('liveLabel').textContent = 'Live';
+    } catch (e) {
+      document.getElementById('liveDot').classList.add('bad');
+      document.getElementById('liveLabel').textContent = 'Connection issue';
+      console.warn('Dashboard metrics poll failed:', e);
+    }
+  }
+
+  setInterval(() => {
+    secs--;
+    elapsedSinceReload++;
+    if (countdown) countdown.textContent = secs;
+    if (secs <= 0) { pollMetrics(); secs = KPI_POLL_SECONDS; }
+    if (elapsedSinceReload >= FULL_RELOAD_SECONDS) { window.location.reload(); }
+  }, 1000);
+  pollMetrics();
+
+  // ── Confidence bar widths ──────────────────────────────────────
+  document.querySelectorAll('.conf-fill[data-pct]').forEach(bar => {
+    const val = parseFloat(bar.dataset.pct);
+    if (!isNaN(val)) bar.style.width = Math.min(100, Math.round(val * 100)) + '%';
+  });
+
+  // ── Lightbox ──────────────────────────────────────────────────
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+{% endblock %}

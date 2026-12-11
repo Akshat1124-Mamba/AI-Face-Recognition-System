@@ -1,0 +1,21 @@
+[Unit]
+Description=Enterprise Attendance - Web App (Gunicorn)
+After=network.target redis-server.service
+
+[Service]
+Type=simple
+User=appuser
+WorkingDirectory=/opt/face_attendance/attendance_system
+Environment="PATH=/opt/face_attendance/venv/bin"
+ExecStart=/opt/face_attendance/venv/bin/gunicorn attendance_system.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# --- Install (Linux) ---
+# sudo cp deploy/Attendance-Web.service /etc/systemd/system/
+# sudo systemctl daemon-reload
+# sudo systemctl enable --now Attendance-Web.service
+# sudo systemctl status Attendance-Web.service

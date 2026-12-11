@@ -1,0 +1,59 @@
+/* ============================================================
+   Re-enroll Employee — page-specific styles.
+   Ported from the old standalone re_enroll.html <style> block.
+   Local :root tokens removed — uses shared design-system.css
+   tokens instead. Classes prefixed rnr- to avoid collisions
+   with .card / .status-pill / .btn-submit used elsewhere.
+   ============================================================ */
+
+.rnr-alert { padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
+.rnr-alert.success { background: var(--success-bg); color: var(--success); border-left: 4px solid var(--success); }
+.rnr-alert.error   { background: var(--danger-bg);  color: var(--danger);  border-left: 4px solid var(--danger); }
+.rnr-alert.warning { background: var(--warning-bg); color: var(--warning); border-left: 4px solid var(--warning); }
+
+.rnr-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 28px; max-width: 860px; margin: 0 auto 20px;
+}
+.rnr-card h1 { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--text-primary); }
+.rnr-card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text-primary); }
+
+.rnr-emp-summary { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 24px; }
+.rnr-emp-summary p { font-size: 14px; margin-bottom: 6px; color: var(--text-primary); }
+.rnr-emp-summary p:last-child { margin-bottom: 0; }
+.rnr-emp-summary .rnr-note { color: var(--warning); font-size: 13px; margin-top: 8px; }
+
+.rnr-camera-section { margin-top: 24px; }
+.rnr-camera-wrap {
+  position: relative; width: 480px; height: 360px; max-width: 100%; margin: 0 auto;
+  border-radius: 12px; overflow: hidden; background: #111; box-shadow: var(--shadow-lg);
+}
+#video, #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+#overlay { pointer-events: none; }
+
+.rnr-camera-info { text-align: center; margin-top: 14px; }
+
+.rnr-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.rnr-status-wait { background: var(--warning-bg); color: var(--warning); }
+.rnr-status-good { background: var(--success-bg); color: var(--success); }
+.rnr-status-bad  { background: var(--danger-bg);  color: var(--danger); }
+
+#promptText { font-size: 15px; font-weight: 600; color: var(--accent); margin: 10px 0 4px; }
+
+.rnr-progress-track { width: 100%; height: 6px; background: var(--border-bright); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+.rnr-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #3b82f6); border-radius: 999px; transition: width .4s ease; }
+
+.rnr-snapshot-strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; min-height: 58px; }
+.rnr-snapshot-strip img { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; border: 2px solid var(--success); box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+
+.rnr-sample-label { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+
+.rnr-btn-submit {
+  display: block; width: 100%; margin-top: 22px; padding: 13px;
+  background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm);
+  font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: background .15s, transform .1s;
+}
+.rnr-btn-submit:hover:not(:disabled) { background: var(--accent-hover); }
+.rnr-btn-submit:active:not(:disabled) { transform: scale(0.98); }
+.rnr-btn-submit:disabled { background: var(--text-muted); cursor: not-allowed; }

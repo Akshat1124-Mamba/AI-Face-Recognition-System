@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Re-Enroll Employee — Enterprise Enterprise{% endblock %}
+{% block meta_description %}Re-enroll an employee's face samples in the Enterprise biometric attendance system.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/re_enroll.css' %}">
+{% endblock %}
+
+{% block page_title %}↻ Re-enroll Employee{% endblock %}
+{% block page_subtitle %}Capture fresh face samples for {{ employee.name }}{% endblock %}
+
+{% block content %}
+
+  {% for message in messages %}
+  <div class="rnr-alert {{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+
+  <div class="rnr-card">
+    <h1>Re-Enroll Employee Face Samples</h1>
+
+    <div class="rnr-emp-summary">
+      <p><strong>Employee:</strong> {{ employee.name }} ({{ employee.emp_code }})</p>
+      <p><strong>Branch:</strong> {{ employee.branch.name|default:"—" }}</p>
+      <p class="rnr-note">
+        {% if employee.enrollment_health == 'TIER_B_UNDERSAMPLED' %}
+          ⓘ <b>Note:</b> You are adding missing samples to an undersampled gallery. The system will automatically preserve the existing samples and append these new diverse poses.
+        {% else %}
+          ⚠ <b>Note:</b> Re-enrolling will automatically archive this employee's previous face samples and replace them with new ones. Use this when old samples no longer match.
+        {% endif %}
+      </p>
+    </div>
+
+    <form method="post" id="reEnrollForm">
+      {% csrf_token %}
+
+      <div style="margin-bottom: 20px;">
+        <label for="contractorSelect" style="display:block; margin-bottom:5px; font-weight:600;">Update Contractor (Optional)</label>
+        <select id="contractorSelect" class="form-control" style="width: 100%; max-width: 400px; padding: 8px;" onchange="updateContractorFields()">
+            <option value="">-- None / Keep Existing --</option>
+            {% for c in contractors %}
+            <option value="{{ c.code }}" data-name="{{ c.name }}" {% if employee.contractor_code == c.code %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="hidden" name="contractor_code" id="id_contractor_code" value="{{ employee.contractor_code|default:'' }}">
+        <input type="hidden" name="contractor_name" id="id_contractor_name" value="{{ employee.contractor_name|default:'' }}">
+      </div>
+
+      <div class="rnr-camera-section">
+        <h2>📷 Capture New Face Samples</h2>
+        <div class="rnr-camera-wrap">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay" width="480" height="360"></canvas>
+        </div>
+
+        <div class="rnr-camera-info">
+          <div id="promptText">Loading face detector…</div>
+          <div id="statusPill" class="rnr-status-pill rnr-status-wait">Initializing</div>
+          <div class="rnr-progress-track">
+            <div class="rnr-progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+          <p class="rnr-sample-label"><span id="sampleCount">0</span> of 5 samples captured</p>
+          <div class="rnr-snapshot-strip" id="snapshotStrip"></div>
+        </div>
+      </div>
+
+      <input type="hidden" name="captured_images" id="capturedImagesInput">
+      <canvas id="captureCanvas" width="480" height="360" style="display:none;"></canvas>
+
+      <button type="submit" id="submitBtn" class="rnr-btn-submit" disabled>
+        🔄 Update Face Samples for {{ employee.name }}
+      </button>
+    </form>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+  function updateContractorFields() {
+    const select = document.getElementById('contractorSelect');
+    const selectedOption = select.options[select.selectedIndex];
+    document.getElementById('id_contractor_code').value = select.value;
+    document.getElementById('id_contractor_name').value = selectedOption.getAttribute('data-name') || '';
+  }
+
+  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+
+  const video         = document.getElementById('video');
+  const overlay       = document.getElementById('overlay');
+  const captureCanvas = document.getElementById('captureCanvas');
+  const promptText    = document.getElementById('promptText');
+  const statusPill    = document.getElementById('statusPill');
+  const progressFill  = document.getElementById('progressFill');
+  const snapshotStrip = document.getElementById('snapshotStrip');
+  const capturedInput = document.getElementById('capturedImagesInput');
+  const sampleCount   = document.getElementById('sampleCount');
+  const submitBtn     = document.getElementById('submitBtn');
+
+  const MAX_SAMPLES = 5;
+  const MIN_SAMPLES = 3;
+  const HOLD_FRAMES  = 8;
+  const COOLDOWN_MS  = 1400;
+
+  const PROMPTS = [
+    '➡ Look straight at the camera',
+    '⬅ Turn your head slightly LEFT',
+    '➡ Turn your head slightly RIGHT',
+    '⬆ Tilt your head slightly UP',
+    '➡ Look straight again — final sample',
+  ];
+
+  let capturedImages = [];
+  let goodStreak     = 0;
+  let cooldownUntil  = 0;
+  let modelsReady    = false;
+
+  function setStatus(kind, text) {
+    statusPill.className = 'rnr-status-pill rnr-status-' + kind;
+    statusPill.textContent = text;
+  }
+
+  async function loadModels() {
+    try {
+      await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+      modelsReady = true;
+      promptText.textContent = PROMPTS[0];
+      setStatus('wait', 'Position your face in the frame');
+    } catch (err) {
+      promptText.textContent = 'Failed to load face detector';
+      setStatus('bad', 'Model load error: ' + err.message);
+    }
+  }
+
+  // FIX-SEC-1: same guard as enroll.html — navigator.mediaDevices is
+  // undefined outside a secure context (plain HTTP + non-localhost host),
+  // which throws synchronously and skips the .catch() below entirely.
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    promptText.textContent = 'Webcam unavailable';
+    setStatus('bad', window.location.protocol === 'https:'
+      ? 'Browser webcam API is unavailable in this browser.'
+      : 'Browser webcam requires HTTPS or localhost — this page was opened over plain HTTP. Ask your admin to enable HTTPS.');
+  } else {
+    navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360, facingMode: 'user' } })
+      .then(stream => { video.srcObject = stream; loadModels(); })
+      .catch(err => {
+        promptText.textContent = 'Camera access denied';
+        setStatus('bad', 'Could not access webcam: ' + err.message);
+      });
+  }
+
+  function assessFrame(det) {
+    if (!det) return { ok: false, reason: 'No face detected — look at the camera' };
+    const box = det.box;
+    const ratio = (box.width * box.height) / (overlay.width * overlay.height);
+    if (ratio < 0.06) return { ok: false, reason: 'Move closer to the camera' };
+    if (ratio > 0.65) return { ok: false, reason: 'Move back a little' };
+    if (det.score < 0.72) return { ok: false, reason: 'Hold still — face not clear enough' };
+    return { ok: true, box };
+  }
+
+  async function tick() {
+    if (!modelsReady) { requestAnimationFrame(tick); return; }
+
+    const det = await faceapi.detectSingleFace(
+      video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+    );
+
+    const ctx = overlay.getContext('2d');
+    ctx.clearRect(0, 0, overlay.width, overlay.height);
+    let assessment = assessFrame(det);
+
+    if (det) {
+      ctx.strokeStyle = assessment.ok ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(det.box.x, det.box.y, det.box.width, det.box.height);
+    }
+
+    if (capturedImages.length >= MAX_SAMPLES) {
+      setStatus('good', '✓ All samples captured!');
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    const now = Date.now();
+    if (assessment.ok && now > cooldownUntil) {
+      goodStreak++;
+      setStatus('good', `Good — hold still (${goodStreak}/${HOLD_FRAMES})`);
+      if (goodStreak >= HOLD_FRAMES) {
+        captureSample();
+        goodStreak = 0;
+        cooldownUntil = now + COOLDOWN_MS;
+      }
+    } else if (now <= cooldownUntil) {
+      goodStreak = 0;
+      setStatus('wait', 'Captured! Get ready for next pose…');
+    } else {
+      goodStreak = 0;
+      setStatus('bad', assessment.reason);
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  function captureSample() {
+    const ctx = captureCanvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+    const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.92);
+    capturedImages.push(dataUrl);
+
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    snapshotStrip.appendChild(img);
+
+    capturedInput.value = JSON.stringify(capturedImages);
+    sampleCount.textContent = capturedImages.length;
+    progressFill.style.width = Math.round((capturedImages.length / MAX_SAMPLES) * 100) + '%';
+    submitBtn.disabled = capturedImages.length < MIN_SAMPLES;
+
+    if (capturedImages.length < PROMPTS.length) {
+      promptText.textContent = PROMPTS[capturedImages.length];
+    } else {
+      promptText.textContent = '✓ All samples captured — ready to submit!';
+    }
+  }
+
+  video.addEventListener('loadeddata', () => requestAnimationFrame(tick));
+</script>
+{% endblock %}
